@@ -50,14 +50,14 @@
   };
   const ok = (data) => Promise.resolve({ data, error: null });
   function query(table) {
-    let rows = (T[table] || []).slice(); let single = false;
+    let rows = (T[table] || []).slice(); let single = false; let del = false;
     const q = {
       select() { return q; }, range() { return q; }, order() { return q; }, match() { return q; },
       eq(k, v) { rows = rows.filter(r => String(r[k]) === String(v)); return q; }, gte(k, v) { rows = rows.filter(r => String(r[k]) >= String(v)); return q; },
       single() { single = true; return q; }, maybeSingle() { single = true; return q; }, in(k, arr) { rows = rows.filter(x => arr.includes(x[k])); return q; }, limit() { return q; },
-      insert(x) { const arr = [].concat(x).map(r => Object.assign({ id: 'n' + Math.random().toString(36).slice(2, 8), created_at: now }, r)); (T[table] = T[table] || []).push(...arr); rows = arr; return q; },
-      upsert(x) { return q.insert(x); }, update() { return q; }, delete() { return q; },
-      then(res, rej) { return ok(single ? rows[0] : rows).then(res, rej); }
+      insert(x) { const arr = [].concat(x).map(r => Object.assign({ id: 'n' + Math.random().toString(36).slice(2, 8), created_at: now, recorded_by: me }, r)); (T[table] = T[table] || []).push(...arr); rows = arr; return q; },
+      upsert(x) { return q.insert(x); }, update() { return q; }, delete() { del = true; return q; },
+      then(res, rej) { if (del) { const gone = new Set(rows); T[table] = (T[table] || []).filter(r => !gone.has(r)); } return ok(single ? rows[0] : rows).then(res, rej); }
     };
     return q;
   }

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tiến Thịnh EDU – Trường THPT Tiến Thịnh</title>
+<title>Tiáº¿n Thá»‹nh EDU â€“ TrÆ°á»ng THPT Tiáº¿n Thá»‹nh</title>
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-16.png">
@@ -11,92 +11,92 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <meta name="theme-color" content="#13294b">
 <link rel="stylesheet" href="../vendor/katex/katex.min.css">
-<link rel="stylesheet" href="../css/style.css?v=28">
+<link rel="stylesheet" href="../css/style.css?v=30">
 </head>
 <body>
 <header class="topbar no-print">
-  <div class="brand"><img src="assets/logo-96.png" class="brand-logo" alt=""><b>Tiến Thịnh EDU</b> <span class="muted">Tạo đề Toán 10 · 11 · 12 — Kết nối tri thức</span></div>
+  <div class="brand"><img src="assets/logo-96.png" class="brand-logo" alt=""><b>Tiáº¿n Thá»‹nh EDU</b> <span class="muted">Táº¡o Ä‘á» ToÃ¡n 10 Â· 11 Â· 12 â€” Káº¿t ná»‘i tri thá»©c</span></div>
   <nav class="tabs" role="tablist">
-    <button class="tab active" data-view="create">Tạo đề</button>
-    <button class="tab" data-view="bank">Ngân hàng câu hỏi</button>
-    <button class="tab" data-view="saved">Đề đã lưu <span id="savedCount" class="badge">0</span></button>
-    <button class="tab" data-view="grade">Chấm bài</button>
-    <button class="tab" data-view="practice">Luyện tập (HS)</button>
+    <button class="tab active" data-view="create">Táº¡o Ä‘á»</button>
+    <button class="tab" data-view="bank">NgÃ¢n hÃ ng cÃ¢u há»i</button>
+    <button class="tab" data-view="saved">Äá» Ä‘Ã£ lÆ°u <span id="savedCount" class="badge">0</span></button>
+    <button class="tab" data-view="grade">Cháº¥m bÃ i</button>
+    <button class="tab" data-view="practice">Luyá»‡n táº­p (HS)</button>
   </nav>
 </header>
 
 <main>
-<!-- ============ TẠO ĐỀ ============ -->
+<!-- ============ Táº O Äá»€ ============ -->
 <section id="view-create" class="view active">
   <aside class="panel config no-print">
-    <h2>1. Phạm vi kiến thức</h2>
+    <h2>1. Pháº¡m vi kiáº¿n thá»©c</h2>
     <div class="row">
-      <label>Lớp
-        <select id="cfgGrade"><option value="10">Lớp 10</option><option value="11">Lớp 11</option><option value="12">Lớp 12</option></select>
+      <label>Lá»›p
+        <select id="cfgGrade"><option value="10">Lá»›p 10</option><option value="11">Lá»›p 11</option><option value="12">Lá»›p 12</option></select>
       </label>
-      <label>Học kỳ
-        <select id="cfgSemester"><option value="1">Học kỳ I</option><option value="2">Học kỳ II</option><option value="all">Cả năm</option></select>
+      <label>Há»c ká»³
+        <select id="cfgSemester"><option value="1">Há»c ká»³ I</option><option value="2">Há»c ká»³ II</option><option value="all">Cáº£ nÄƒm</option></select>
       </label>
     </div>
     <div id="chapterList" class="chapters"></div>
 
-    <h2>2. Hình thức kiểm tra</h2>
+    <h2>2. HÃ¬nh thá»©c kiá»ƒm tra</h2>
     <div class="row">
-      <label>Loại đề
+      <label>Loáº¡i Ä‘á»
         <select id="cfgForm">
-          <option value="15p">Kiểm tra 15 phút</option>
-          <option value="gk" selected>Giữa kỳ</option>
-          <option value="ck">Cuối kỳ (cấu trúc 2025)</option>
-          <option value="custom">Tùy chỉnh</option>
+          <option value="15p">Kiá»ƒm tra 15 phÃºt</option>
+          <option value="gk" selected>Giá»¯a ká»³</option>
+          <option value="ck">Cuá»‘i ká»³ (cáº¥u trÃºc 2025)</option>
+          <option value="custom">TÃ¹y chá»‰nh</option>
         </select>
       </label>
-      <label>Thời gian (phút)<input id="cfgTime" type="number" min="5" max="180" value="90"></label>
+      <label>Thá»i gian (phÃºt)<input id="cfgTime" type="number" min="5" max="180" value="90"></label>
     </div>
 
-    <h2>3. Ma trận đề <small class="muted">(số câu theo mức độ)</small></h2>
+    <h2>3. Ma tráº­n Ä‘á» <small class="muted">(sá»‘ cÃ¢u theo má»©c Ä‘á»™)</small></h2>
     <div class="table-wrap">
     <table class="matrix">
-      <thead><tr><th>Dạng câu</th><th title="Nhận biết">NB</th><th title="Thông hiểu">TH</th><th title="Vận dụng">VD</th><th>Điểm/câu</th><th>Tổng</th></tr></thead>
+      <thead><tr><th>Dáº¡ng cÃ¢u</th><th title="Nháº­n biáº¿t">NB</th><th title="ThÃ´ng hiá»ƒu">TH</th><th title="Váº­n dá»¥ng">VD</th><th>Äiá»ƒm/cÃ¢u</th><th>Tá»•ng</th></tr></thead>
       <tbody id="matrixBody"></tbody>
-      <tfoot><tr><td>Tổng</td><td id="sumNB"></td><td id="sumTH"></td><td id="sumVD"></td><td></td><td id="sumPts"></td></tr></tfoot>
+      <tfoot><tr><td>Tá»•ng</td><td id="sumNB"></td><td id="sumTH"></td><td id="sumVD"></td><td></td><td id="sumPts"></td></tr></tfoot>
     </table>
     </div>
     <p id="matrixHint" class="hint"></p>
 
-    <h2>4. Mã đề & trộn</h2>
+    <h2>4. MÃ£ Ä‘á» & trá»™n</h2>
     <div class="row">
-      <label>Số mã đề<input id="cfgVersions" type="number" min="1" max="24" value="2"></label>
-      <label>Mã đề bắt đầu (4 số)<input id="cfgStartCode" inputmode="numeric" maxlength="4" pattern="\d{1,4}" value="0101"></label>
+      <label>Sá»‘ mÃ£ Ä‘á»<input id="cfgVersions" type="number" min="1" max="24" value="2"></label>
+      <label>MÃ£ Ä‘á» báº¯t Ä‘áº§u (4 sá»‘)<input id="cfgStartCode" inputmode="numeric" maxlength="4" pattern="\d{1,4}" value="0101"></label>
     </div>
-    <label class="check"><input type="radio" name="mixMode" value="same" checked> Cùng bộ câu, đảo thứ tự câu & phương án</label>
-    <label class="check"><input type="radio" name="mixMode" value="diff"> Mỗi mã đề chọn câu khác nhau (nếu đủ câu)</label>
-    <label class="check"><input id="cfgAvoidUsed" type="checkbox" checked> Ưu tiên câu chưa dùng trong các đề đã lưu</label>
-    <label class="check"><input id="cfgShuffleOpts" type="checkbox" checked> Đảo phương án A–D</label>
+    <label class="check"><input type="radio" name="mixMode" value="same" checked> CÃ¹ng bá»™ cÃ¢u, Ä‘áº£o thá»© tá»± cÃ¢u & phÆ°Æ¡ng Ã¡n</label>
+    <label class="check"><input type="radio" name="mixMode" value="diff"> Má»—i mÃ£ Ä‘á» chá»n cÃ¢u khÃ¡c nhau (náº¿u Ä‘á»§ cÃ¢u)</label>
+    <label class="check"><input id="cfgAvoidUsed" type="checkbox" checked> Æ¯u tiÃªn cÃ¢u chÆ°a dÃ¹ng trong cÃ¡c Ä‘á» Ä‘Ã£ lÆ°u</label>
+    <label class="check"><input id="cfgShuffleOpts" type="checkbox" checked> Äáº£o phÆ°Æ¡ng Ã¡n Aâ€“D</label>
 
-    <h2>5. Thông tin tiêu đề</h2>
-    <label>Đơn vị / Trường<input id="cfgSchool" value="TRƯỜNG THPT TIẾN THỊNH"></label>
-    <label>Tên bài kiểm tra<input id="cfgTitle" value="ĐỀ KIỂM TRA GIỮA KỲ"></label>
-    <label>Năm học<input id="cfgYear" value="2026 – 2027"></label>
+    <h2>5. ThÃ´ng tin tiÃªu Ä‘á»</h2>
+    <label>ÄÆ¡n vá»‹ / TrÆ°á»ng<input id="cfgSchool" value="TRÆ¯á»œNG THPT TIáº¾N THá»ŠNH"></label>
+    <label>TÃªn bÃ i kiá»ƒm tra<input id="cfgTitle" value="Äá»€ KIá»‚M TRA GIá»®A Ká»²"></label>
+    <label>NÄƒm há»c<input id="cfgYear" value="2026 â€“ 2027"></label>
 
-    <button id="btnGenerate" class="btn primary block">⚙ Sinh đề</button>
+    <button id="btnGenerate" class="btn primary block">âš™ Sinh Ä‘á»</button>
   </aside>
 
   <div class="panel preview-panel">
     <div class="toolbar no-print">
       <div class="seg" id="versionTabs"></div>
       <div class="toolbar-actions">
-        <label class="check inline"><input id="showAnswers" type="checkbox"> Hiện đáp án</label>
-        <button class="btn" id="btnSave" disabled>💾 Lưu đề</button>
+        <label class="check inline"><input id="showAnswers" type="checkbox"> Hiá»‡n Ä‘Ã¡p Ã¡n</label>
+        <button class="btn" id="btnSave" disabled>ðŸ’¾ LÆ°u Ä‘á»</button>
         <div class="dropdown">
-          <button class="btn" id="btnExport" disabled>⬇ Xuất file ▾</button>
+          <button class="btn" id="btnExport" disabled>â¬‡ Xuáº¥t file â–¾</button>
           <div class="menu" id="exportMenu">
-            <button data-exp="pdf-exam">PDF – Đề (mã đang xem)</button>
-            <button data-exp="pdf-all">PDF – Tất cả mã đề</button>
-            <button data-exp="pdf-key">PDF – Đáp án & lời giải</button>
+            <button data-exp="pdf-exam">PDF â€“ Äá» (mÃ£ Ä‘ang xem)</button>
+            <button data-exp="pdf-all">PDF â€“ Táº¥t cáº£ mÃ£ Ä‘á»</button>
+            <button data-exp="pdf-key">PDF â€“ ÄÃ¡p Ã¡n & lá»i giáº£i</button>
             <hr>
-            <button data-exp="docx-exam">Word – Đề (mã đang xem)</button>
-            <button data-exp="docx-all">Word – Tất cả mã đề</button>
-            <button data-exp="docx-key">Word – Đáp án & lời giải</button>
+            <button data-exp="docx-exam">Word â€“ Äá» (mÃ£ Ä‘ang xem)</button>
+            <button data-exp="docx-all">Word â€“ Táº¥t cáº£ mÃ£ Ä‘á»</button>
+            <button data-exp="docx-key">Word â€“ ÄÃ¡p Ã¡n & lá»i giáº£i</button>
           </div>
         </div>
       </div>
@@ -104,53 +104,53 @@
     <div id="warnings" class="warnings no-print"></div>
     <div id="preview" class="paper-wrap">
       <div class="empty">
-        <p>Chọn lớp, chương và ma trận đề ở bên trái, sau đó bấm <b>Sinh đề</b>.</p>
-        <p class="muted">Đề được sinh ngẫu nhiên từ ngân hàng câu hỏi, có thể đổi câu, sửa nội dung, lưu và xuất PDF/Word.</p>
+        <p>Chá»n lá»›p, chÆ°Æ¡ng vÃ  ma tráº­n Ä‘á» á»Ÿ bÃªn trÃ¡i, sau Ä‘Ã³ báº¥m <b>Sinh Ä‘á»</b>.</p>
+        <p class="muted">Äá» Ä‘Æ°á»£c sinh ngáº«u nhiÃªn tá»« ngÃ¢n hÃ ng cÃ¢u há»i, cÃ³ thá»ƒ Ä‘á»•i cÃ¢u, sá»­a ná»™i dung, lÆ°u vÃ  xuáº¥t PDF/Word.</p>
       </div>
     </div>
   </div>
 </section>
 
-<!-- ============ NGÂN HÀNG ============ -->
+<!-- ============ NGÃ‚N HÃ€NG ============ -->
 <section id="view-bank" class="view">
   <div class="panel">
     <div class="bank-filters">
-      <select id="fPool"><option value="">Cả hai kho</option><option value="exam">Kho đề kiểm tra</option><option value="practice">Kho luyện tập</option></select>
-      <select id="fGrade"><option value="">Mọi lớp</option><option>10</option><option>11</option><option>12</option></select>
-      <select id="fChapter"><option value="">Mọi chương</option></select>
-      <select id="fType"><option value="">Mọi dạng</option></select>
-      <select id="fLevel"><option value="">Mọi mức độ</option><option value="NB">Nhận biết</option><option value="TH">Thông hiểu</option><option value="VD">Vận dụng</option></select>
-      <input id="fSearch" placeholder="Tìm nội dung…">
+      <select id="fPool"><option value="">Cáº£ hai kho</option><option value="exam">Kho Ä‘á» kiá»ƒm tra</option><option value="practice">Kho luyá»‡n táº­p</option></select>
+      <select id="fGrade"><option value="">Má»i lá»›p</option><option>10</option><option>11</option><option>12</option></select>
+      <select id="fChapter"><option value="">Má»i chÆ°Æ¡ng</option></select>
+      <select id="fType"><option value="">Má»i dáº¡ng</option></select>
+      <select id="fLevel"><option value="">Má»i má»©c Ä‘á»™</option><option value="NB">Nháº­n biáº¿t</option><option value="TH">ThÃ´ng hiá»ƒu</option><option value="VD">Váº­n dá»¥ng</option></select>
+      <input id="fSearch" placeholder="TÃ¬m ná»™i dungâ€¦">
       <span class="spacer"></span>
-      <button class="btn primary" id="btnAddQ">＋ Thêm câu hỏi</button>
-      <button class="btn" id="btnExportBank">Xuất JSON</button>
-      <label class="btn">Nhập JSON<input type="file" id="importBank" accept=".json" hidden></label>
+      <button class="btn primary" id="btnAddQ">ï¼‹ ThÃªm cÃ¢u há»i</button>
+      <button class="btn" id="btnExportBank">Xuáº¥t JSON</button>
+      <label class="btn">Nháº­p JSON<input type="file" id="importBank" accept=".json" hidden></label>
     </div>
     <div id="bankStats" class="stats"></div>
     <div id="bankList" class="bank-list"></div>
   </div>
 </section>
 
-<!-- ============ ĐỀ ĐÃ LƯU ============ -->
+<!-- ============ Äá»€ ÄÃƒ LÆ¯U ============ -->
 <section id="view-saved" class="view">
   <div class="panel">
-    <h2>Đề đã lưu trên trình duyệt này</h2>
-    <p class="muted">Dữ liệu lưu trong bộ nhớ trình duyệt (localStorage). Dùng “Sao lưu” để giữ lâu dài hoặc chuyển sang máy khác.</p>
+    <h2>Äá» Ä‘Ã£ lÆ°u trÃªn trÃ¬nh duyá»‡t nÃ y</h2>
+    <p class="muted">Dá»¯ liá»‡u lÆ°u trong bá»™ nhá»› trÃ¬nh duyá»‡t (localStorage). DÃ¹ng â€œSao lÆ°uâ€ Ä‘á»ƒ giá»¯ lÃ¢u dÃ i hoáº·c chuyá»ƒn sang mÃ¡y khÃ¡c.</p>
     <div class="row-actions">
-      <button class="btn" id="btnBackup">Sao lưu tất cả (JSON)</button>
-      <label class="btn">Khôi phục<input type="file" id="restoreFile" accept=".json" hidden></label>
+      <button class="btn" id="btnBackup">Sao lÆ°u táº¥t cáº£ (JSON)</button>
+      <label class="btn">KhÃ´i phá»¥c<input type="file" id="restoreFile" accept=".json" hidden></label>
     </div>
     <div id="savedList"></div>
   </div>
 </section>
-<!-- ============ CHẤM BÀI ============ -->
+<!-- ============ CHáº¤M BÃ€I ============ -->
 <section id="view-grade" class="view">
   <div class="panel gr-top">
     <div class="gr-top-row">
-      <label class="grow">Đề cần chấm<select id="grExam"></select></label>
-      <button class="btn" id="grRoster">👥 Danh sách học sinh</button>
-      <label class="btn primary">📄 Tải ảnh / PDF phiếu<input type="file" id="grFiles" accept="image/*,application/pdf" multiple hidden></label>
-      <label class="btn">📷 Chụp phiếu<input type="file" id="grCamera" accept="image/*" capture="environment" hidden></label>
+      <label class="grow">Äá» cáº§n cháº¥m<select id="grExam"></select></label>
+      <button class="btn" id="grRoster">ðŸ‘¥ Danh sÃ¡ch há»c sinh</button>
+      <label class="btn primary">ðŸ“„ Táº£i áº£nh / PDF phiáº¿u<input type="file" id="grFiles" accept="image/*,application/pdf" multiple hidden></label>
+      <label class="btn">ðŸ“· Chá»¥p phiáº¿u<input type="file" id="grCamera" accept="image/*" capture="environment" hidden></label>
     </div>
     <div id="grExamInfo" class="small"></div>
     <div id="grProgress" class="small muted"></div><div id="grFails"></div>
@@ -158,94 +158,94 @@
   <div class="gr-grid">
     <div class="panel">
       <div class="gr-top-row"><select id="grClassFilter"></select><span id="grSummary" class="muted small grow"></span>
-        <button class="btn sm" id="grXlsx">⬇ Xuất Excel</button><button class="btn sm" id="grZip">⬇ Ảnh đã chấm (ZIP)</button></div>
+        <button class="btn sm" id="grXlsx">â¬‡ Xuáº¥t Excel</button><button class="btn sm" id="grZip">â¬‡ áº¢nh Ä‘Ã£ cháº¥m (ZIP)</button></div>
       <div class="table-wrap"><table id="grTable" class="gr-table"></table></div>
     </div>
     <div class="panel" id="grDetail"></div>
   </div>
 </section>
 
-<!-- ============ LUYỆN TẬP ============ -->
+<!-- ============ LUYá»†N Táº¬P ============ -->
 <section id="view-practice" class="view">
   <div class="panel">
-    <div class="gr-top-row"><div class="grow"><b>Luyện tập online</b> <span class="muted small">– chỉ dùng <b>kho luyện tập</b>; câu trong kho đề kiểm tra không bao giờ xuất hiện ở đây.</span></div>
-      <button class="btn" id="btnExportPractice" title="Tạo trang web riêng chỉ chứa kho luyện tập để gửi/đăng cho học sinh">⬇ Xuất trang luyện tập cho học sinh</button></div>
+    <div class="gr-top-row"><div class="grow"><b>Luyá»‡n táº­p online</b> <span class="muted small">â€“ chá»‰ dÃ¹ng <b>kho luyá»‡n táº­p</b>; cÃ¢u trong kho Ä‘á» kiá»ƒm tra khÃ´ng bao giá» xuáº¥t hiá»‡n á»Ÿ Ä‘Ã¢y.</span></div>
+      <button class="btn" id="btnExportPractice" title="Táº¡o trang web riÃªng chá»‰ chá»©a kho luyá»‡n táº­p Ä‘á»ƒ gá»­i/Ä‘Äƒng cho há»c sinh">â¬‡ Xuáº¥t trang luyá»‡n táº­p cho há»c sinh</button></div>
     <div id="practiceRoot"></div>
   </div>
 </section>
 </main>
 
-<!-- Danh sách học sinh -->
+<!-- Danh sÃ¡ch há»c sinh -->
 <dialog id="rosterModal">
   <div class="swap-wrap">
-    <h3>Danh sách học sinh</h3>
-    <p class="muted small">Dán từ Excel (mỗi dòng một học sinh, các cột theo thứ tự): <b>Họ và tên · SBD · Lớp · Khối · Khóa</b>. Ví dụ: <code>Lưu Khánh Linh	10012345	10A1	10	2025-2028</code>. SBD phải trùng số học sinh tô trên phiếu.</p>
-    <textarea id="rosterText" rows="6" style="width:100%" placeholder="Họ và tên	SBD	Lớp	Khối	Khóa"></textarea>
-    <div class="row-actions" style="margin:6px 0"><button class="btn primary" id="rosterAdd">Thêm / cập nhật</button><label class="btn">Mở tệp CSV/TXT<input type="file" id="rosterFile" accept=".csv,.txt,.tsv" hidden></label>
-      <span class="spacer"></span><input id="rosterKhoa" placeholder="Khóa (vd 2023-2026)" style="width:170px"><button class="btn danger" id="rosterClear">Xóa học sinh hết khóa</button></div>
+    <h3>Danh sÃ¡ch há»c sinh</h3>
+    <p class="muted small">DÃ¡n tá»« Excel (má»—i dÃ²ng má»™t há»c sinh, cÃ¡c cá»™t theo thá»© tá»±): <b>Há» vÃ  tÃªn Â· SBD Â· Lá»›p Â· Khá»‘i Â· KhÃ³a</b>. VÃ­ dá»¥: <code>LÆ°u KhÃ¡nh Linh	10012345	10A1	10	2025-2028</code>. SBD pháº£i trÃ¹ng sá»‘ há»c sinh tÃ´ trÃªn phiáº¿u.</p>
+    <textarea id="rosterText" rows="6" style="width:100%" placeholder="Há» vÃ  tÃªn	SBD	Lá»›p	Khá»‘i	KhÃ³a"></textarea>
+    <div class="row-actions" style="margin:6px 0"><button class="btn primary" id="rosterAdd">ThÃªm / cáº­p nháº­t</button><label class="btn">Má»Ÿ tá»‡p CSV/TXT<input type="file" id="rosterFile" accept=".csv,.txt,.tsv" hidden></label>
+      <span class="spacer"></span><input id="rosterKhoa" placeholder="KhÃ³a (vd 2023-2026)" style="width:170px"><button class="btn danger" id="rosterClear">XÃ³a há»c sinh háº¿t khÃ³a</button></div>
     <div id="rosterErr"></div>
     <div id="rosterInfo" class="small muted"></div>
     <div class="table-wrap" style="max-height:45vh;overflow:auto"><table id="rosterTable" class="gr-table"></table></div>
-    <div class="modal-actions"><button class="btn" id="rosterClose">Đóng</button></div>
+    <div class="modal-actions"><button class="btn" id="rosterClose">ÄÃ³ng</button></div>
   </div>
 </dialog>
 
 
-<!-- Modal sửa câu hỏi -->
+<!-- Modal sá»­a cÃ¢u há»i -->
 <dialog id="qModal">
   <form method="dialog" id="qForm">
-    <h3 id="qModalTitle">Sửa câu hỏi</h3>
+    <h3 id="qModalTitle">Sá»­a cÃ¢u há»i</h3>
     <div class="row">
-      <label>Lớp<select name="grade"><option>10</option><option>11</option><option>12</option></select></label>
-      <label>Chương<select name="chapter"></select><input name="chapterNew" placeholder="Tên chương mới" maxlength="120" hidden></label>
+      <label>Lá»›p<select name="grade"><option>10</option><option>11</option><option>12</option></select></label>
+      <label>ChÆ°Æ¡ng<select name="chapter"></select><input name="chapterNew" placeholder="TÃªn chÆ°Æ¡ng má»›i" maxlength="120" hidden></label>
     </div>
     <div class="row">
-      <label>Chủ đề / bài<select name="topic"></select><input name="topicNew" placeholder="Tên bài / chủ đề mới" maxlength="120" hidden></label>
-      <label>Dạng<select name="type"></select></label>
+      <label>Chá»§ Ä‘á» / bÃ i<select name="topic"></select><input name="topicNew" placeholder="TÃªn bÃ i / chá»§ Ä‘á» má»›i" maxlength="120" hidden></label>
+      <label>Dáº¡ng<select name="type"></select></label>
     </div>
     <div class="row">
-      <label>Kho<select name="pool"><option value="exam">Kho đề kiểm tra</option><option value="practice">Kho luyện tập</option></select></label>
-      <label>Mức độ<select name="level"><option value="NB">Nhận biết</option><option value="TH">Thông hiểu</option><option value="VD">Vận dụng</option></select></label>
-      <label>Độ khó (1–3)<input name="difficulty" type="number" min="1" max="3" value="1"></label>
-      <label>Nguồn<input name="source" value="Tự biên soạn"></label>
+      <label>Kho<select name="pool"><option value="exam">Kho Ä‘á» kiá»ƒm tra</option><option value="practice">Kho luyá»‡n táº­p</option></select></label>
+      <label>Má»©c Ä‘á»™<select name="level"><option value="NB">Nháº­n biáº¿t</option><option value="TH">ThÃ´ng hiá»ƒu</option><option value="VD">Váº­n dá»¥ng</option></select></label>
+      <label>Äá»™ khÃ³ (1â€“3)<input name="difficulty" type="number" min="1" max="3" value="1"></label>
+      <label>Nguá»“n<input name="source" value="Tá»± biÃªn soáº¡n"></label>
     </div>
-    <label>Nội dung (công thức trong $...$)<textarea name="content" rows="3" required></textarea></label>
+    <label>Ná»™i dung (cÃ´ng thá»©c trong $...$)<textarea name="content" rows="3" required></textarea></label>
     <div id="qTypeFields"></div>
     <div class="fig-edit">
-      <div class="fig-edit-head"><b>Hình vẽ</b> <span class="muted">(không bắt buộc)</span>
-        <label class="btn sm">🖼 Tải ảnh lên<input type="file" id="figUpload" accept="image/*" hidden></label>
-        <select id="figSample" class="sm"><option value="">＋ Chèn mẫu hình…</option><option value="graph">Đồ thị hàm số</option><option value="bbt">Bảng biến thiên</option><option value="geo">Hình học (hình chóp)</option></select>
-        <button type="button" class="btn sm" id="figClear">Xóa hình</button>
+      <div class="fig-edit-head"><b>HÃ¬nh váº½</b> <span class="muted">(khÃ´ng báº¯t buá»™c)</span>
+        <label class="btn sm">ðŸ–¼ Táº£i áº£nh lÃªn<input type="file" id="figUpload" accept="image/*" hidden></label>
+        <select id="figSample" class="sm"><option value="">ï¼‹ ChÃ¨n máº«u hÃ¬nhâ€¦</option><option value="graph">Äá»“ thá»‹ hÃ m sá»‘</option><option value="bbt">Báº£ng biáº¿n thiÃªn</option><option value="geo">HÃ¬nh há»c (hÃ¬nh chÃ³p)</option></select>
+        <button type="button" class="btn sm" id="figClear">XÃ³a hÃ¬nh</button>
       </div>
-      <textarea name="figure" rows="3" placeholder='Mô tả hình dạng JSON, ví dụ {"type":"graph","fn":"x^2-2*x","x":[-2,4],"y":[-2,5]} – hoặc bấm “Tải ảnh lên”.'></textarea>
+      <textarea name="figure" rows="3" placeholder='MÃ´ táº£ hÃ¬nh dáº¡ng JSON, vÃ­ dá»¥ {"type":"graph","fn":"x^2-2*x","x":[-2,4],"y":[-2,5]} â€“ hoáº·c báº¥m â€œTáº£i áº£nh lÃªnâ€.'></textarea>
     </div>
-    <label>Giải thích / lời giải<textarea name="explanation" rows="3"></textarea></label>
-    <div class="live-label">Xem trước:</div>
+    <label>Giáº£i thÃ­ch / lá»i giáº£i<textarea name="explanation" rows="3"></textarea></label>
+    <div class="live-label">Xem trÆ°á»›c:</div>
     <div id="qLive" class="live"></div>
     <div class="modal-actions">
       <span id="qScopeNote" class="muted"></span>
-      <button value="cancel" class="btn" formnovalidate>Hủy</button>
-      <button value="ok" class="btn primary">Lưu</button>
+      <button value="cancel" class="btn" formnovalidate>Há»§y</button>
+      <button value="ok" class="btn primary">LÆ°u</button>
     </div>
   </form>
 </dialog>
 
-<!-- Modal đặt tên đề -->
+<!-- Modal Ä‘áº·t tÃªn Ä‘á» -->
 <dialog id="nameModal">
   <form method="dialog">
-    <h3>Lưu đề</h3>
-    <label>Tên đề<input name="name" required></label>
-    <div class="modal-actions"><button value="cancel" class="btn" formnovalidate>Hủy</button><button value="ok" class="btn primary">Lưu</button></div>
+    <h3>LÆ°u Ä‘á»</h3>
+    <label>TÃªn Ä‘á»<input name="name" required></label>
+    <div class="modal-actions"><button value="cancel" class="btn" formnovalidate>Há»§y</button><button value="ok" class="btn primary">LÆ°u</button></div>
   </form>
 </dialog>
 
-<!-- Modal đổi câu -->
+<!-- Modal Ä‘á»•i cÃ¢u -->
 <dialog id="swapModal">
   <div class="swap-wrap">
-    <h3>Chọn câu thay thế</h3>
+    <h3>Chá»n cÃ¢u thay tháº¿</h3>
     <p class="muted" id="swapInfo"></p>
     <div id="swapList" class="bank-list"></div>
-    <div class="modal-actions"><button class="btn" id="swapClose">Đóng</button></div>
+    <div class="modal-actions"><button class="btn" id="swapClose">ÄÃ³ng</button></div>
   </div>
 </dialog>
 
@@ -255,31 +255,31 @@
 <script src="../vendor/katex/katex.min.js"></script>
 <script src="../vendor/jszip.min.js"></script>
 <script src="../vendor/mathml2omml.min.js"></script>
-<script src="../js/curriculum.js?v=28"></script>
-<script src="../js/bank-10.js?v=28"></script>
-<script src="../js/bank-11.js?v=28"></script>
-<script src="../js/bank-12.js?v=28"></script>
-<script src="../js/bank-10b.js?v=28"></script>
-<script src="../js/bank-10c.js?v=28"></script>
-<script src="../js/bank-11b.js?v=28"></script>
-<script src="../js/bank-11c.js?v=28"></script>
-<script src="../js/bank-12b.js?v=28"></script>
-<script src="../js/bank-12c.js?v=28"></script>
-<script src="../js/figures.js?v=28"></script>
-<script src="../js/core.js?v=28"></script>
-<script src="../js/docx.js?v=28"></script>
-<script src="../js/omr-layout.js?v=28"></script>
-<script src="../js/omr.js?v=28"></script>
-<script src="../js/grading.js?v=28"></script>
-<script src="../js/practice.js?v=28"></script>
-<script src="../js/app.js?v=28"></script>
-<script src="portal-mock.js?v=28"></script>
-<script src="../js/config.js?v=28"></script>
+<script src="../js/curriculum.js?v=30"></script>
+<script src="../js/bank-10.js?v=30"></script>
+<script src="../js/bank-11.js?v=30"></script>
+<script src="../js/bank-12.js?v=30"></script>
+<script src="../js/bank-10b.js?v=30"></script>
+<script src="../js/bank-10c.js?v=30"></script>
+<script src="../js/bank-11b.js?v=30"></script>
+<script src="../js/bank-11c.js?v=30"></script>
+<script src="../js/bank-12b.js?v=30"></script>
+<script src="../js/bank-12c.js?v=30"></script>
+<script src="../js/figures.js?v=30"></script>
+<script src="../js/core.js?v=30"></script>
+<script src="../js/docx.js?v=30"></script>
+<script src="../js/omr-layout.js?v=30"></script>
+<script src="../js/omr.js?v=30"></script>
+<script src="../js/grading.js?v=30"></script>
+<script src="../js/practice.js?v=30"></script>
+<script src="../js/app.js?v=30"></script>
+<script src="portal-mock.js?v=30"></script>
+<script src="../js/config.js?v=30"></script>
 <script>Object.assign(window.APP_CONFIG, { SUPABASE_URL: "https://mock.local", SUPABASE_ANON_KEY: "mock" });</script>
-<script src="../js/roster-import.js?v=28"></script>
-<script src="../js/cloud.js?v=28"></script>
-<script src="../js/portal.js?v=28"></script>
-<script src="../js/homeroom.js?v=28"></script>
-<script src="../js/zalo.js?v=28"></script>
+<script src="../js/roster-import.js?v=30"></script>
+<script src="../js/cloud.js?v=30"></script>
+<script src="../js/portal.js?v=30"></script>
+<script src="../js/homeroom.js?v=30"></script>
+<script src="../js/zalo.js?v=30"></script>
 </body>
 </html>

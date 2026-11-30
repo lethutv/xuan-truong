@@ -193,6 +193,39 @@
     };
   }
 
+  // ---------- Sổ nề nếp: tích nhanh cả lớp theo ngày (GVCN & cán sự lớp) ----------
+  const TICKS = [['Không mặc đồng phục', 'Đồng phục'], ['Không học bài / không làm bài tập', 'Không học bài'], ['Mất trật tự trong giờ học', 'Mất trật tự'], ['Sử dụng điện thoại sai quy định', 'Điện thoại'], ['Giao thông: không đội mũ bảo hiểm', 'Mũ BH']];
+  const tickPts = (cat) => (VIOLATIONS.find(v => v[0] === cat) || [0, -2])[1];
+  function tickGrid(box, c, st, d, R) {
+    const { esc, sb, toast, S } = A(); const me = S.profile.id; const off = isOfficer();
+    const date = hr.tdate || today();
+    const evs = d.ev.filter(e => e.kind === 'violation' && e.date === date);
+    const att = new Map(d.att.filter(a => a.date === date).map(a => [a.student_id, a]));
+    const has = (sid, cat) => evs.filter(e => e.student_id === sid && e.category === cat);
+    const canDel = (e) => !off || e.recorded_by === me;
+    const n = evs.filter(e => TICKS.some(t => t[0] === e.category)).length;
+    box.innerHTML = `<div class="nn-head"><h3>✅ Sổ nề nếp – tích nhanh cả lớp</h3><label class="inline-l">Ngày <input type="date" id="nnDate" value="${date}" max="${today()}"></label>
+        <span class="muted small">${n ? `Đã ghi ${n} lỗi ngày này` : 'Chưa ghi lỗi nào ngày này'}</span><span class="spacer"></span><button class="btn primary" id="nnSave">💾 Lưu sổ nề nếp</button></div>
+      <p class="muted small" style="margin:2px 0 6px">Tích vào ô khi học sinh mắc lỗi, bỏ tích để xóa lỗi đã ghi nhầm. Đi muộn, vắng ghi ở tab Điểm danh. Lỗi khác dùng mẫu bên dưới.</p>
+      <div class="table-wrap nn-wrap"><table class="gr-table nn-grid"><thead><tr><th>#</th><th class="nn-name">Họ tên</th><th>Điểm danh</th>${TICKS.map(t => `<th title="${esc(t[0])} (${tickPts(t[0])} điểm)">${esc(t[1])}<br><small class="muted">${tickPts(t[0])}</small></th>`).join('')}</tr></thead><tbody>
+      ${st.map((s, i) => { const a = att.get(s.id);
+        return `<tr><td>${i + 1}</td><td class="nn-name">${esc(s.full_name)}</td><td>${a && a.status !== 'present' ? `<span class="st-pill ${STATUS[a.status][2]}" title="${STATUS[a.status][0]}">${STATUS[a.status][1]}</span>` : a ? '<span class="muted small">✓</span>' : ''}</td>
+          ${TICKS.map(([cat]) => { const ex = has(s.id, cat); const lock = ex.length && !ex.some(canDel);
+            return `<td class="nn-cell"><input type="checkbox" class="nn-cb" data-sid="${s.id}" data-cat="${esc(cat)}" ${ex.length ? 'checked' : ''} ${lock ? 'disabled title="Do người khác ghi"' : ''}></td>`; }).join('')}</tr>`; }).join('') || `<tr><td colspan="${3 + TICKS.length}" class="muted">Lớp chưa có học sinh.</td></tr>`}</tbody></table></div>`;
+    $('#nnDate', box).onchange = (e) => { hr.tdate = e.target.value || today(); R(); };
+    $('#nnSave', box).onclick = async (e) => {
+      const add = [], del = [];
+      $$('.nn-cb:not(:disabled)', box).forEach(cb => { const ex = has(cb.dataset.sid, cb.dataset.cat);
+        if (cb.checked && !ex.length) add.push({ class_id: c.id, student_id: cb.dataset.sid, date, kind: 'violation', category: cb.dataset.cat, points: tickPts(cb.dataset.cat), note: 'Sổ nề nếp' });
+        if (!cb.checked && ex.length) ex.filter(canDel).forEach(x => del.push(x.id)); });
+      if (!add.length && !del.length) return toast('Không có thay đổi.');
+      e.target.disabled = true;
+      if (add.length) { const { error } = await sb.from('conduct_events').insert(add); if (error) { e.target.disabled = false; return toast('Lỗi lưu: ' + error.message, 6000); } }
+      if (del.length) { const { error } = await sb.from('conduct_events').delete().in('id', del); if (error) { e.target.disabled = false; return toast('Lỗi xóa: ' + error.message, 6000); } }
+      toast(`Đã lưu sổ nề nếp ${vnDate(date)}: ${add.length ? 'ghi ' + add.length + ' lỗi' : ''}${add.length && del.length ? ', ' : ''}${del.length ? 'bỏ ' + del.length + ' lỗi' : ''}.`, 5000); R(true);
+    };
+  }
+
   // ---------- 3 & 4. Nề nếp – Vi phạm / Thi đua – Khen thưởng ----------
   function eventsTab(kind) {
     return function (body, c, st, d, R) {
@@ -202,7 +235,7 @@
       const name = (sid) => (st.find(s => s.id === sid) || {}).full_name || '?';
       const per = st.map(s => ({ s, n: evs.filter(e => e.student_id === s.id).length, p: evs.filter(e => e.student_id === s.id).reduce((t, e) => t + (+e.points || 0), 0) })).filter(x => x.n).sort((a, b) => isV ? a.p - b.p : b.p - a.p);
       const board = !isV ? st.map(s => { const sc = 100 + pointsOf(d.ev, s.id, from); return { s, sc, plus: pointsOf(d.ev.filter(e => e.kind === 'reward'), s.id, from), minus: pointsOf(d.ev.filter(e => e.kind === 'violation'), s.id, from) }; }).sort((a, b) => b.sc - a.sc) : [];
-      body.innerHTML = `<form class="ev-form" id="evForm">
+      body.innerHTML = `${isV ? '<div id="nnBox" class="nn-box"></div><h3>Ghi vi phạm khác / ghi cho nhiều em</h3>' : ''}<form class="ev-form" id="evForm">
           <label>Học sinh<select name="sid" multiple size="5" required>${st.map(s => `<option value="${s.id}">${esc(s.full_name)}</option>`).join('')}</select><small class="muted">Giữ Ctrl để chọn nhiều em</small></label>
           <div><label>${isV ? 'Loại vi phạm' : 'Nội dung khen thưởng'}<select name="cat">${CATS.map(([n, p]) => `<option data-p="${p}">${esc(n)}</option>`).join('')}</select></label>
             <div class="row"><label>Điểm<input name="pts" type="number" value="${CATS[0][1]}" ${isV ? 'max="0"' : 'min="0"'}></label><label>Ngày<input name="date" type="date" value="${today()}" max="${today()}"></label></div>
@@ -216,6 +249,7 @@
           : `<h3>Tổng hợp theo học sinh</h3><div class="table-wrap"><table class="gr-table"><thead><tr><th>Họ tên</th><th>Số lần</th><th>Điểm trừ</th></tr></thead><tbody>${per.map(x => `<tr><td>${esc(x.s.full_name)}</td><td>${x.n}</td><td class="warn"><b>${x.p}</b></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Không có vi phạm trong thời gian này. 👍</td></tr>'}</tbody></table></div>`}
         <h3>Nhật ký</h3><div class="table-wrap"><table class="gr-table"><thead><tr><th>Ngày</th><th>Học sinh</th><th>${isV ? 'Vi phạm' : 'Khen thưởng'}</th><th>Điểm</th><th>Ghi chú</th><th></th></tr></thead><tbody>
         ${evs.map(e => `<tr><td>${vnDate(e.date)}</td><td>${esc(name(e.student_id))}</td><td>${esc(e.category)}</td><td class="${e.points < 0 ? 'warn' : 'ok'}"><b>${e.points > 0 ? '+' : ''}${e.points}</b></td><td class="small">${esc(e.note || '')}</td><td>${!isOfficer() || e.recorded_by === A().S.profile.id ? `<button class="btn sm danger" data-del="${e.id}">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Chưa có ghi nhận.</td></tr>'}</tbody></table></div>`;
+      if (isV) tickGrid($('#nnBox', body), c, st, d, R);
       const f = $('#evForm', body);
       f.cat.onchange = () => { f.pts.value = f.cat.selectedOptions[0].dataset.p; };
       f.onsubmit = async (e) => {
