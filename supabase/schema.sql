@@ -915,29 +915,57 @@ end $$;
 revoke execute on function public.zalo_link_code() from public, anon;
 grant execute on function public.zalo_link_code() to authenticated;
 
--- giáo viên: kiểm tra đã gửi mã chưa (getUpdates) → lưu chat_id, nhắn xác nhận
-create or replace function public.zalo_link_check() returns jsonb
+-- hộp thư bot: Zalo chỉ trả mỗi tin một lần (getUpdates) → lưu lại mọi tin để không bị mất
+create table if not exists public.zalo_inbox (
+  id bigserial primary key,
+  chat_id text,
+  sender text,
+  text text,
+  created_at timestamptz not null default now()
+);
+alter table public.zalo_inbox enable row level security;
+revoke all on public.zalo_inbox from anon, authenticated;
+
+-- đọc tin mới từ Zalo, lưu vào hộp thư, tự kết nối mọi giáo viên có mã khớp
+create or replace function public._zalo_pull() returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare c text; r jsonb; m jsonb; chat text;
+declare r jsonb; m jsonb; t text; chat text; p record;
 begin
-  if not public.is_staff() then raise exception 'Chỉ giáo viên / quản trị viên'; end if;
-  select zalo_link_code into c from public.profiles where id = auth.uid();
-  if c is null then return jsonb_build_object('ok', false, 'description', 'Chưa có mã kết nối.'); end if;
   r := public._zalo_call('getUpdates', '{"timeout": "3"}'::jsonb);
-  -- tìm tin nhắn có nội dung đúng mã, ở bất kỳ đâu trong kết quả (một sự kiện hoặc danh sách sự kiện)
   for m in select x from jsonb_path_query(r, 'lax $.**.message') x loop
-    if upper(trim(coalesce(m->>'text', ''))) = c then
-      chat := coalesce(m->'chat'->>'id', m->'from'->>'id');
+    t := upper(trim(coalesce(m->>'text', '')));
+    chat := coalesce(m->'chat'->>'id', m->'from'->>'id');
+    insert into public.zalo_inbox(chat_id, sender, text) values (chat, m->'from'->>'display_name', left(m->>'text', 200));
+    if chat is not null and t ~ '^TT\d{6}$' then
+      for p in update public.profiles set zalo_chat_id = chat, zalo_link_code = null where zalo_link_code = t returning id loop
+        perform public._zalo_call('sendMessage', jsonb_build_object('chat_id', chat, 'text',
+          '✅ Đã kết nối Zalo với Tiến Thịnh EDU. Thầy/cô sẽ nhận báo cáo điểm danh của lớp chủ nhiệm tại đây.'));
+      end loop;
     end if;
   end loop;
-  if chat is null then
-    return jsonb_build_object('ok', false, 'description', coalesce(case when (r->>'ok') = 'false' and coalesce(r->>'error_code', '') <> '408' then r->>'description' end,
-      'Chưa nhận được mã ' || c || '. Hãy nhắn đúng mã này cho bot trên Zalo rồi bấm kiểm tra lại.'));
+  return r;
+end $$;
+revoke execute on function public._zalo_pull() from public, anon, authenticated;
+
+-- giáo viên: kiểm tra đã gửi mã chưa
+create or replace function public.zalo_link_check() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text; r jsonb; chat text; last text;
+begin
+  if not public.is_staff() then raise exception 'Chỉ giáo viên / quản trị viên'; end if;
+  select zalo_link_code, zalo_chat_id into c, chat from public.profiles where id = auth.uid();
+  if c is null and chat is not null then return jsonb_build_object('ok', true); end if;
+  if c is null then return jsonb_build_object('ok', false, 'description', 'Chưa có mã kết nối.'); end if;
+  r := public._zalo_pull();
+  select zalo_chat_id into chat from public.profiles where id = auth.uid() and zalo_link_code is null;
+  if chat is not null then return jsonb_build_object('ok', true); end if;
+  if (r->>'ok') = 'false' and coalesce(r->>'error_code', '') <> '408' then
+    return jsonb_build_object('ok', false, 'description', 'Zalo báo lỗi: ' || coalesce(r->>'description', '?'));
   end if;
-  update public.profiles set zalo_chat_id = chat, zalo_link_code = null where id = auth.uid();
-  perform public._zalo_call('sendMessage', jsonb_build_object('chat_id', chat, 'text',
-    '✅ Đã kết nối Zalo với Tiến Thịnh EDU. Thầy/cô sẽ nhận báo cáo điểm danh của lớp chủ nhiệm tại đây.'));
-  return jsonb_build_object('ok', true);
+  select text into last from public.zalo_inbox where created_at > now() - interval '30 minutes' order by id desc limit 1;
+  return jsonb_build_object('ok', false, 'description', 'Chưa nhận được mã ' || c || '.'
+    || case when last is not null then ' Tin gần nhất bot nhận được là "' || last || '" – không khớp mã.' else ' Bot chưa nhận được tin nào – kiểm tra đã nhắn đúng bot chưa.' end
+    || ' Hãy nhắn đúng mã ' || c || ' cho bot rồi bấm kiểm tra lại.');
 end $$;
 revoke execute on function public.zalo_link_check() from public, anon;
 grant execute on function public.zalo_link_check() to authenticated;
