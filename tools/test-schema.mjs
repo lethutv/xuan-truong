@@ -241,6 +241,23 @@ await as(stu, async () => {
   ok((await q(`update homeroom_tasks set done = true where title = 'Tập văn nghệ' returning id`)).length === 0, 'HS không đánh dấu xong việc chung của cả lớp');
 });
 await as(stu2, async () => ok((await q(`select count(*)::int n from homeroom_tasks`))[0].n === 0, 'HS lớp khác không thấy việc của lớp 10A1'));
+// Zalo Bot
+await as(admin, () => q(`insert into app_settings(key, value) values ('zalo_bot_name', 'Bot Tien Thinh'), ('zalo_bot_token', '')`));
+await as(teacher, async () => {
+  ok((await q(`select count(*)::int n from app_settings where key <> 'zalo_bot_name'`))[0].n === 0, 'GV không đọc được mã bot');
+  ok((await q(`select value from app_settings where key = 'zalo_bot_name'`))[0].value === 'Bot Tien Thinh', 'GV xem được tên bot để nhắn');
+  ok(await throws(() => q(`insert into app_settings(key, value) values ('zalo_bot_token', 'x')`)), 'GV không sửa được mã bot');
+  ok(await throws(() => q(`select zalo_bot_info()`)), 'GV không gọi được hàm kiểm tra bot');
+  ok(/^TT\d{6}$/.test((await q(`select zalo_link_code() c`))[0].c), 'GV lấy được mã kết nối Zalo');
+  const ck = (await q(`select zalo_link_check() r`))[0].r; ok(ck.ok === false, 'chưa có bot → kết nối báo chưa cấu hình, không lỗi');
+});
+ok(await as(stu, () => throws(() => q(`select zalo_link_code()`))), 'HS không lấy mã kết nối Zalo');
+ok(await as(stu, () => throws(() => q(`select _zalo_call('sendMessage', '{}'::jsonb)`))), 'không ai gọi trực tiếp được hàm gửi Zalo nội bộ');
+ok(await as(stu2, () => throws(() => q(`select send_attendance_report($1, current_date, 'sang')`, [ids.cl]))), 'HS lớp khác không gửi được báo cáo lớp 10A1');
+await as(stu, async () => {
+  const r = (await q(`select send_attendance_report($1, current_date, 'chieu') r`, [ids.cl]))[0].r;
+  ok(r.teachers === 1 && r.missing === 1 && r.sent === 0 && /ĐIỂM DANH LỚP 10A1/.test(r.text) && /Đi muộn \(1\)/.test(r.text), 'cán sự gửi báo cáo: tìm đúng GVCN, báo GVCN chưa kết nối Zalo');
+});
 // hết khóa
 await q(`update cohorts set end_date = current_date - 1`);
 const n = (await q(`select purge_expired_accounts() n`))[0].n;

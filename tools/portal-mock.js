@@ -45,7 +45,7 @@
     questions: staff ? qs : qs.filter(q => q.pool === 'practice'), classes, cohorts: [cohort], students: visibleStudents,
     profiles: staff ? profiles : profiles.filter(p => p.id === me), exams: staff ? exams : [],
     results: staff ? results : results.filter(r => kidIds.has(r.student_id)), assignments: staff ? assignments : assignments.filter(a => visibleStudents.some(s => s.class_id === a.class_id)),
-    submissions: staff ? submissions : submissions.filter(s => kidIds.has(s.student_id)), parent_links: [{ parent_id: id(5), student_id: id(101) }], teacher_classes: tcs, registrations,
+    submissions: staff ? submissions : submissions.filter(s => kidIds.has(s.student_id)), parent_links: [{ parent_id: id(5), student_id: id(101) }], teacher_classes: tcs, registrations, app_settings: staff ? [{ key: 'zalo_bot_name', value: 'Bot Tiến Thịnh EDU' }] : [], zalo_log: [],
     attendance: hr.att.filter(a => staff || role === 'officer' || kidIds.has(a.student_id)), conduct_events: hr.ev.filter(e => staff || role === 'officer' || kidIds.has(e.student_id)), homeroom_tasks: staff ? hr.tasks : []
   };
   const ok = (data) => Promise.resolve({ data, error: null });
@@ -54,7 +54,7 @@
     const q = {
       select() { return q; }, range() { return q; }, order() { return q; }, match() { return q; },
       eq(k, v) { rows = rows.filter(r => String(r[k]) === String(v)); return q; }, gte(k, v) { rows = rows.filter(r => String(r[k]) >= String(v)); return q; },
-      single() { single = true; return q; },
+      single() { single = true; return q; }, maybeSingle() { single = true; return q; }, in(k, arr) { rows = rows.filter(x => arr.includes(x[k])); return q; }, limit() { return q; },
       insert(x) { const arr = [].concat(x).map(r => Object.assign({ id: 'n' + Math.random().toString(36).slice(2, 8), created_at: now }, r)); (T[table] = T[table] || []).push(...arr); rows = arr; return q; },
       upsert(x) { return q.insert(x); }, update() { return q; }, delete() { return q; },
       then(res, rej) { return ok(single ? rows[0] : rows).then(res, rej); }
@@ -64,7 +64,7 @@
   G.supabase = { createClient: () => ({
     auth: { getSession: () => ok({ session: { user: { id: me } } }), signOut: () => ok(null), onAuthStateChange() {}, updateUser: () => ok({}), signInWithPassword: () => ok({}) },
     from: query,
-    rpc: (name) => name === 'my_contacts' ? ok(tcs.map(t => { const p = profiles.find(x => x.id === t.teacher_id); const s = visibleStudents[0]; return { student_id: s && s.id, student_name: s && s.full_name, class_name: '10A1', teacher_name: p.full_name, teacher_phone: p.phone, subject: { gvcn: 'Chủ nhiệm', toan: 'Toán', van: 'Ngữ văn' }[t.subject], homeroom: t.homeroom }; })) : ok(null),
+    rpc: (name) => name === 'send_attendance_report' ? ok({ sent: 1, teachers: 1, missing: 0 }) : name === 'zalo_link_code' ? ok('TT482913') : name === 'zalo_link_check' ? ok({ ok: true }) : name === 'zalo_bot_info' ? ok({ ok: true, result: { account_name: 'Bot Tiến Thịnh EDU' } }) : name === 'my_contacts' ? ok(tcs.map(t => { const p = profiles.find(x => x.id === t.teacher_id); const s = visibleStudents[0]; return { student_id: s && s.id, student_name: s && s.full_name, class_name: '10A1', teacher_name: p.full_name, teacher_phone: p.phone, subject: { gvcn: 'Chủ nhiệm', toan: 'Toán', van: 'Ngữ văn' }[t.subject], homeroom: t.homeroom }; })) : ok(null),
     storage: { from: () => ({ upload: () => ok({}), download: () => ok(null), remove: () => ok({}), createSignedUrl: () => ok({ signedUrl: '' }) }) }
   }) };
   if (role === 'homeroom') { /* giáo viên chủ nhiệm = Trần Thị Lan */ }

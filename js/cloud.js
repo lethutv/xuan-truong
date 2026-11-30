@@ -306,7 +306,7 @@
     const M = [];
     M.push({ items: [{ v: 'home', i: '🏠', l: 'Tổng quan' }] });
     if (role === 'admin') {
-      M.push({ g: 'Người dùng', items: [{ v: 'approve', i: '✅', l: 'Duyệt đăng ký', badge: 'approve' }, { v: 'accounts', i: '👥', l: 'Tài khoản' }] });
+      M.push({ g: 'Người dùng', items: [{ v: 'approve', i: '✅', l: 'Duyệt đăng ký', badge: 'approve' }, { v: 'accounts', i: '👥', l: 'Tài khoản' }, { v: 'zalo', i: '💬', l: 'Cài đặt Zalo' }] });
       M.push({ g: 'Tổ chức', items: [{ v: 'classes', i: '🏫', l: 'Khóa, lớp & học sinh' }, { v: 'assign', i: '🧑‍🏫', l: 'Phân công giảng dạy' }] });
     }
     if (role === 'teacher' && isHomeroom()) M.push({ g: 'Lớp chủ nhiệm', items: [{ v: 'homeroom', i: '⭐', l: 'Lớp chủ nhiệm' }, { v: 'classes', i: '🏫', l: 'Lớp & học sinh' }] });
@@ -340,7 +340,7 @@
     setSubject(subs.includes(saved) ? saved : (subs[0] || 'toan'));
     // tạo vùng chứa cho các trang mới
     const main = $('main');
-    for (const k of ['approve', 'classes', 'homework', 'scores', 'home', 'accounts', 'assign', 'homeroom', 'gradebook', 'contact', 'conduct', 'officer']) {
+    for (const k of ['approve', 'classes', 'homework', 'scores', 'home', 'accounts', 'assign', 'homeroom', 'gradebook', 'contact', 'conduct', 'officer', 'zalo']) {
       if (!$('#view-' + k)) { const sec = document.createElement('section'); sec.id = 'view-' + k; sec.className = 'view'; sec.innerHTML = `<div class="panel" id="${k}Root"></div>`; main.appendChild(sec); }
     }
     // thanh trên

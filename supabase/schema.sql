@@ -826,6 +826,164 @@ create policy conduct_officer_add on public.conduct_events for insert to authent
   with check (public.officer_of(class_id) and recorded_by = auth.uid() and points between -20 and 10);
 create policy conduct_officer_del on public.conduct_events for delete to authenticated using (public.officer_of(class_id) and recorded_by = auth.uid());
 
+-- ---------------------------------------------------------------------
+-- ZALO BOT: tự nhắn báo cáo điểm danh cho GVCN
+-- Mã bot (token) chỉ lưu trong bảng app_settings – chỉ admin đọc/sửa, KHÔNG nằm trong mã web công khai.
+-- Gửi tin bằng extension "http" ngay trong CSDL (hàm security definer), trình duyệt không bao giờ thấy token.
+-- ---------------------------------------------------------------------
+do $$
+begin
+  create extension if not exists http with schema extensions;
+exception when others then
+  raise notice 'Chưa bật được extension http (%). Hãy bật "http" trong Database → Extensions rồi chạy lại.', sqlerrm;
+end $$;
+
+create table if not exists public.app_settings (
+  key text primary key,
+  value text,
+  updated_at timestamptz not null default now()
+);
+alter table public.app_settings enable row level security;
+grant select, insert, update, delete on public.app_settings to authenticated;
+revoke all on public.app_settings from anon;
+drop policy if exists app_settings_admin on public.app_settings;
+create policy app_settings_admin on public.app_settings for all to authenticated using (public.is_admin()) with check (public.is_admin());
+drop policy if exists app_settings_public on public.app_settings;
+-- tên bot (không phải mã bí mật) cho giáo viên biết bot nào để nhắn
+create policy app_settings_public on public.app_settings for select to authenticated using (key = 'zalo_bot_name' and public.is_staff());
+
+alter table public.profiles add column if not exists zalo_chat_id text;
+alter table public.profiles add column if not exists zalo_link_code text;
+
+create table if not exists public.zalo_log (
+  id bigserial primary key,
+  class_id uuid references public.classes(id) on delete cascade,
+  kind text not null,
+  recipient uuid references public.profiles(id) on delete set null,
+  ok boolean not null default false,
+  info text,
+  created_by uuid default auth.uid(),
+  created_at timestamptz not null default now()
+);
+alter table public.zalo_log enable row level security;
+grant select on public.zalo_log to authenticated;
+revoke all on public.zalo_log from anon;
+drop policy if exists zalo_log_read on public.zalo_log;
+create policy zalo_log_read on public.zalo_log for select to authenticated using (public.is_admin() or recipient = auth.uid());
+
+-- gọi API Zalo Bot (nội bộ). Trả về JSON của Zalo, hoặc {"ok":false,"description":...}
+create or replace function public._zalo_call(p_method text, p_body jsonb) returns jsonb
+language plpgsql security definer set search_path = public, extensions as $$
+declare tok text; r record; j jsonb;
+begin
+  select value into tok from public.app_settings where key = 'zalo_bot_token';
+  if coalesce(tok, '') = '' then return jsonb_build_object('ok', false, 'description', 'Chưa cấu hình Zalo Bot (admin nhập mã bot trong mục Cài đặt Zalo).'); end if;
+  begin
+    perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '10000');
+    select * into r from extensions.http_post('https://bot-api.zaloplatforms.com/bot' || tok || '/' || p_method, p_body::text, 'application/json');
+    begin j := r.content::jsonb; exception when others then j := jsonb_build_object('ok', false, 'description', 'HTTP ' || r.status || ': ' || left(coalesce(r.content, ''), 200)); end;
+    return j;
+  exception when others then
+    return jsonb_build_object('ok', false, 'description', 'Không gọi được Zalo: ' || sqlerrm);
+  end;
+end $$;
+revoke execute on function public._zalo_call(text, jsonb) from public, anon, authenticated;
+
+-- admin: kiểm tra bot (getMe)
+create or replace function public.zalo_bot_info() returns jsonb
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then raise exception 'Chỉ quản trị viên'; end if;
+  return public._zalo_call('getMe', '{}'::jsonb);
+end $$;
+revoke execute on function public.zalo_bot_info() from public, anon;
+grant execute on function public.zalo_bot_info() to authenticated;
+
+-- giáo viên: lấy mã kết nối (gửi mã này cho bot trên Zalo)
+create or replace function public.zalo_link_code() returns text
+language plpgsql security definer set search_path = public as $$
+declare c text;
+begin
+  if not public.is_staff() then raise exception 'Chỉ giáo viên / quản trị viên'; end if;
+  select zalo_link_code into c from public.profiles where id = auth.uid();
+  if c is null then
+    c := 'TT' || lpad((floor(random() * 1000000))::int::text, 6, '0');
+    update public.profiles set zalo_link_code = c where id = auth.uid();
+  end if;
+  return c;
+end $$;
+revoke execute on function public.zalo_link_code() from public, anon;
+grant execute on function public.zalo_link_code() to authenticated;
+
+-- giáo viên: kiểm tra đã gửi mã chưa (getUpdates) → lưu chat_id, nhắn xác nhận
+create or replace function public.zalo_link_check() returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare c text; r jsonb; m jsonb; chat text;
+begin
+  if not public.is_staff() then raise exception 'Chỉ giáo viên / quản trị viên'; end if;
+  select zalo_link_code into c from public.profiles where id = auth.uid();
+  if c is null then return jsonb_build_object('ok', false, 'description', 'Chưa có mã kết nối.'); end if;
+  r := public._zalo_call('getUpdates', '{"timeout": "3"}'::jsonb);
+  -- tìm tin nhắn có nội dung đúng mã, ở bất kỳ đâu trong kết quả (một sự kiện hoặc danh sách sự kiện)
+  for m in select x from jsonb_path_query(r, 'lax $.**.message') x loop
+    if upper(trim(coalesce(m->>'text', ''))) = c then
+      chat := coalesce(m->'chat'->>'id', m->'from'->>'id');
+    end if;
+  end loop;
+  if chat is null then
+    return jsonb_build_object('ok', false, 'description', coalesce(case when (r->>'ok') = 'false' and coalesce(r->>'error_code', '') <> '408' then r->>'description' end,
+      'Chưa nhận được mã ' || c || '. Hãy nhắn đúng mã này cho bot trên Zalo rồi bấm kiểm tra lại.'));
+  end if;
+  update public.profiles set zalo_chat_id = chat, zalo_link_code = null where id = auth.uid();
+  perform public._zalo_call('sendMessage', jsonb_build_object('chat_id', chat, 'text',
+    '✅ Đã kết nối Zalo với Tiến Thịnh EDU. Thầy/cô sẽ nhận báo cáo điểm danh của lớp chủ nhiệm tại đây.'));
+  return jsonb_build_object('ok', true);
+end $$;
+revoke execute on function public.zalo_link_check() from public, anon;
+grant execute on function public.zalo_link_check() to authenticated;
+
+create or replace function public.zalo_unlink() returns boolean
+language sql security definer set search_path = public as
+$$ update public.profiles set zalo_chat_id = null, zalo_link_code = null where id = auth.uid() returning true $$;
+revoke execute on function public.zalo_unlink() from public, anon;
+grant execute on function public.zalo_unlink() to authenticated;
+
+-- cán sự lớp / GVCN lưu điểm danh xong → máy chủ tự nhắn báo cáo cho GVCN của lớp
+create or replace function public.send_attendance_report(p_class uuid, p_date date, p_session text) returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare cl public.classes; total int; txt text; who text; t record; r jsonb; sent int := 0; missing int := 0; nteach int := 0; err text;
+  lp text; lk text; lm text; np int; nk int; nm int;
+begin
+  if not (public.officer_of(p_class) or public.homeroom_of(p_class)) then raise exception 'Không có quyền gửi báo cáo lớp này'; end if;
+  select * into cl from public.classes where id = p_class;
+  select count(*) into total from public.students where class_id = p_class;
+  select string_agg(s.full_name || coalesce(' (' || a.note || ')', ''), ', ' order by s.full_name), count(*) into lp, np
+    from public.attendance a join public.students s on s.id = a.student_id where a.class_id = p_class and a.date = p_date and a.session = p_session and a.status = 'excused';
+  select string_agg(s.full_name || coalesce(' (' || a.note || ')', ''), ', ' order by s.full_name), count(*) into lk, nk
+    from public.attendance a join public.students s on s.id = a.student_id where a.class_id = p_class and a.date = p_date and a.session = p_session and a.status = 'absent';
+  select string_agg(s.full_name || coalesce(' (' || a.note || ')', ''), ', ' order by s.full_name), count(*) into lm, nm
+    from public.attendance a join public.students s on s.id = a.student_id where a.class_id = p_class and a.date = p_date and a.session = p_session and a.status = 'late';
+  select coalesce((select s.full_name from public.students s where s.user_id = auth.uid() limit 1), (select full_name from public.profiles where id = auth.uid())) into who;
+  txt := '📋 ĐIỂM DANH LỚP ' || cl.name || ' – buổi ' || case when p_session = 'chieu' then 'chiều' else 'sáng' end || ' ' || to_char(p_date, 'DD/MM/YYYY') || E'\n'
+    || 'Sĩ số: ' || total || ' · Có mặt: ' || (total - np - nk) || case when nm > 0 then ' (đi muộn ' || nm || ')' else '' end
+    || case when np > 0 then E'\n🟦 Vắng có phép (' || np || '): ' || lp else '' end
+    || case when nk > 0 then E'\n🟥 Vắng không phép (' || nk || '): ' || lk else '' end
+    || case when nm > 0 then E'\n🟧 Đi muộn (' || nm || '): ' || lm else '' end
+    || case when np + nk + nm = 0 then E'\n✅ Lớp đi học đầy đủ, đúng giờ.' else '' end
+    || E'\nNgười điểm danh: ' || coalesce(who, '?');
+  for t in select p.id, p.zalo_chat_id from public.teacher_classes tc join public.profiles p on p.id = tc.teacher_id
+           where tc.class_id = p_class and tc.homeroom and p.id <> auth.uid() loop
+    nteach := nteach + 1;
+    if t.zalo_chat_id is null then missing := missing + 1; continue; end if;
+    r := public._zalo_call('sendMessage', jsonb_build_object('chat_id', t.zalo_chat_id, 'text', left(txt, 2000)));
+    if (r->>'ok') = 'true' then sent := sent + 1; else err := r->>'description'; end if;
+    insert into public.zalo_log(class_id, kind, recipient, ok, info) values (p_class, 'attendance', t.id, (r->>'ok') = 'true', coalesce(r->>'description', p_date || ' ' || p_session));
+  end loop;
+  return jsonb_build_object('sent', sent, 'teachers', nteach, 'missing', missing, 'error', err, 'text', txt);
+end $$;
+revoke execute on function public.send_attendance_report(uuid, date, text) from public, anon;
+grant execute on function public.send_attendance_report(uuid, date, text) to authenticated;
+
 -- Đặt lại mật khẩu: admin cho mọi tài khoản; giáo viên chỉ cho HS & PH của lớp mình
 create or replace function public.reset_password(p_user uuid, p_password text) returns boolean
 language plpgsql security definer set search_path = public, auth, extensions as $$

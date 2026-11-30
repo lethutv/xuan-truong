@@ -62,11 +62,13 @@
     if (!tabs.some(t => t[0] === hr.tab)) hr.tab = tabs[0][0];
     const c = A().classOf(hr.cid); const st = studentsOf(c.id);
     root.innerHTML = `<div class="row-actions page-head"><h2>${off ? '🎖️' : '⭐'} Lớp ${esc(c.name)}</h2><span class="tag">sĩ số ${st.length}</span>${off ? `<span class="tag">${esc(officerLabel(meStudent()))}</span>` : `<span class="tag muted">${esc(c.school_year || '')}</span>`}<span class="spacer"></span>
+      ${!off && G.Zalo ? `<button class="btn sm ${A().S.profile.zalo_chat_id ? '' : 'zalo-btn'}" id="hrZalo" title="Nhận báo cáo điểm danh qua Zalo">💬 ${A().S.profile.zalo_chat_id ? 'Zalo: đã kết nối' : 'Kết nối Zalo'}</button>` : ''}
       ${list.length > 1 ? `<label class="inline-l">Lớp <select id="hrCls">${list.map(x => `<option value="${x.id}" ${x.id === hr.cid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div>
       ${off ? '<p class="muted small" style="margin:-4px 0 8px">Cán sự lớp: điểm danh, ghi vi phạm và khen thưởng cho lớp mình. Chỉ xóa được ghi nhận do chính mình nhập; giáo viên chủ nhiệm xem và duyệt toàn bộ.</p>' : ''}
       <div class="hr-nav">${tabs.map(([k, l]) => `<button data-t="${k}" class="${hr.tab === k ? 'active' : ''}">${l}</button>`).join('')}</div><div id="hrBody"><p class="muted">Đang tải…</p></div>`;
     $$('.hr-nav button', root).forEach(b => b.onclick = () => { hr.tab = b.dataset.t; V.homeroom.render(root); });
     if ($('#hrCls', root)) $('#hrCls', root).onchange = (e) => { hr.cid = e.target.value; V.homeroom.render(root); };
+    if ($('#hrZalo', root)) $('#hrZalo', root).onclick = () => G.Zalo.connect(() => V.homeroom.render(root));
     let data; try { data = await load(c.id); } catch (e) { $('#hrBody', root).innerHTML = `<p class="warn">Không tải được dữ liệu lớp: ${esc(e.message)}. Quản trị viên cần chạy lại schema.sql mới nhất.</p>`; return; }
     const body = $('#hrBody', root); const R = async (force) => { if (force) await load(c.id, true); V.homeroom.render(root); };
     ({ overview, students, attendance, conduct, rewards, study, tasks })[hr.tab](body, c, st, data, R);
@@ -126,7 +128,7 @@
         <div class="seg"><button data-ses="sang" class="${hr.session === 'sang' ? 'active' : ''}">Buổi sáng</button><button data-ses="chieu" class="${hr.session === 'chieu' ? 'active' : ''}">Buổi chiều</button></div>
         <span class="muted small">${day.length ? '✔ Đã điểm danh – có thể sửa' : 'Chưa điểm danh buổi này'}</span><span class="spacer"></span>
         <button class="btn sm" id="attAll">Tất cả có mặt</button><button class="btn primary" id="attSave">💾 Lưu điểm danh</button></div>
-      ${day.length ? `<div class="zalo-bar ${justSaved ? 'hot' : ''}"><span>${justSaved ? '✔ Đã lưu. ' : ''}Gửi báo cáo điểm danh buổi này qua Zalo${isOfficer() ? ' cho giáo viên chủ nhiệm' : ''}:</span>
+      ${day.length ? `<div class="zalo-bar ${justSaved ? 'hot' : ''}"><span>${justSaved ? '✔ Đã lưu. ' : ''}${justSaved && hr.zalo ? `<b class="${hr.zalo.ok ? 'ok' : 'warn'}">${esc(hr.zalo.msg)}</b> ` : ''}${justSaved && hr.zalo && hr.zalo.ok ? 'Gửi lại bằng tay nếu cần:' : `Gửi báo cáo điểm danh buổi này qua Zalo${isOfficer() ? ' cho giáo viên chủ nhiệm' : ''}:`}</span>
         <button class="btn sm zalo-btn" id="attZalo">📤 Gửi Zalo${isOfficer() ? ' cho GVCN' : ''}</button><button class="btn sm" id="attCopy">📋 Chép báo cáo</button></div>` : ''}
       <div class="att-legend small">${Object.entries(STATUS).map(([k, v]) => `<span class="st-pill ${v[2]}">${v[1]}</span> ${v[0]}`).join(' &nbsp; ')}</div>
       <div class="att-list">${st.map((s, i) => `<div class="att-row" data-sid="${s.id}"><span class="att-no">${i + 1}</span><span class="att-name">${esc(s.full_name)}</span>
@@ -149,6 +151,9 @@
       if (error) return toast('Lỗi lưu điểm danh: ' + error.message, 6000);
       const abs = rows.filter(r => r.status !== 'present').length;
       toast(`Đã lưu điểm danh ${vnDate(hr.date)} (${hr.session === 'sang' ? 'sáng' : 'chiều'}): ${rows.length - abs} có mặt, ${abs} vắng/muộn.`, 5000);
+      // cán sự lớp lưu xong → máy chủ tự nhắn Zalo cho GVCN (không cần bấm gì thêm)
+      hr.zalo = null;
+      if (isOfficer() && G.Zalo) { e.target.textContent = 'Đang báo Zalo…'; hr.zalo = await G.Zalo.sendAttendance(c.id, hr.date, hr.session); toast(hr.zalo.msg, 7000); }
       hr.justSaved = true; R(true);
     };
     // ---- báo cáo Zalo ----
