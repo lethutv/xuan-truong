@@ -118,13 +118,16 @@
   // ---------- 2. Điểm danh – Chuyên cần ----------
   function attendance(body, c, st, d, R) {
     const { esc, sb, toast } = A();
-    const day = d.att.filter(a => a.date === hr.date && a.session === hr.session);
+    const day = [...new Map(d.att.filter(a => a.date === hr.date && a.session === hr.session).map(a => [a.student_id, a])).values()];   // mỗi HS một bản ghi (bản mới nhất)
+    const justSaved = hr.justSaved; hr.justSaved = false;
     const cur = {}; st.forEach(s => { const a = day.find(x => x.student_id === s.id); cur[s.id] = { status: a ? a.status : 'present', note: a ? a.note || '' : '' }; });
     const m = hr.date.slice(0, 7);
     body.innerHTML = `<div class="att-head"><label class="inline-l">Ngày <input type="date" id="attDate" value="${hr.date}" max="${today()}"></label>
         <div class="seg"><button data-ses="sang" class="${hr.session === 'sang' ? 'active' : ''}">Buổi sáng</button><button data-ses="chieu" class="${hr.session === 'chieu' ? 'active' : ''}">Buổi chiều</button></div>
         <span class="muted small">${day.length ? '✔ Đã điểm danh – có thể sửa' : 'Chưa điểm danh buổi này'}</span><span class="spacer"></span>
         <button class="btn sm" id="attAll">Tất cả có mặt</button><button class="btn primary" id="attSave">💾 Lưu điểm danh</button></div>
+      ${day.length ? `<div class="zalo-bar ${justSaved ? 'hot' : ''}"><span>${justSaved ? '✔ Đã lưu. ' : ''}Gửi báo cáo điểm danh buổi này qua Zalo${isOfficer() ? ' cho giáo viên chủ nhiệm' : ''}:</span>
+        <button class="btn sm zalo-btn" id="attZalo">📤 Gửi Zalo${isOfficer() ? ' cho GVCN' : ''}</button><button class="btn sm" id="attCopy">📋 Chép báo cáo</button></div>` : ''}
       <div class="att-legend small">${Object.entries(STATUS).map(([k, v]) => `<span class="st-pill ${v[2]}">${v[1]}</span> ${v[0]}`).join(' &nbsp; ')}</div>
       <div class="att-list">${st.map((s, i) => `<div class="att-row" data-sid="${s.id}"><span class="att-no">${i + 1}</span><span class="att-name">${esc(s.full_name)}</span>
         <span class="att-btns">${Object.entries(STATUS).map(([k, v]) => `<button class="st-btn ${v[2]} ${cur[s.id].status === k ? 'on' : ''}" data-st="${k}" title="${v[0]}">${v[1]}</button>`).join('')}</span>
@@ -146,8 +149,35 @@
       if (error) return toast('Lỗi lưu điểm danh: ' + error.message, 6000);
       const abs = rows.filter(r => r.status !== 'present').length;
       toast(`Đã lưu điểm danh ${vnDate(hr.date)} (${hr.session === 'sang' ? 'sáng' : 'chiều'}): ${rows.length - abs} có mặt, ${abs} vắng/muộn.`, 5000);
-      R(true);
+      hr.justSaved = true; R(true);
     };
+    // ---- báo cáo Zalo ----
+    const report = () => {
+      const S = A().S; const name = (sid) => (st.find(s => s.id === sid) || {}).full_name || '?';
+      const by = (k) => day.filter(a => a.status === k).map(a => name(a.student_id) + (a.note ? ` (${a.note})` : ''));
+      const absP = by('excused'), absK = by('absent'), late = by('late');
+      const me = isOfficer() ? `${meStudent().full_name} – ${officerLabel(meStudent())}` : ((S.profile || {}).full_name || '');
+      return [`📋 ĐIỂM DANH LỚP ${c.name} – buổi ${hr.session === 'sang' ? 'sáng' : 'chiều'} ${vnDate(hr.date)}`,
+        `Sĩ số: ${st.length} · Có mặt: ${st.length - absP.length - absK.length}${late.length ? ` (đi muộn ${late.length})` : ''}`,
+        absP.length ? `🟦 Vắng có phép (${absP.length}): ${absP.join(', ')}` : '', absK.length ? `🟥 Vắng không phép (${absK.length}): ${absK.join(', ')}` : '',
+        late.length ? `🟧 Đi muộn (${late.length}): ${late.join(', ')}` : '', !absP.length && !absK.length && !late.length ? '✅ Lớp đi học đầy đủ, đúng giờ.' : '',
+        `Người điểm danh: ${me}`].filter(Boolean).join('\n');
+    };
+    const copy = async (t) => { try { await navigator.clipboard.writeText(t); return true; } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (x) { /* bỏ qua */ } ta.remove(); return ok; } };
+    if ($('#attCopy', body)) $('#attCopy', body).onclick = async () => { toast(await copy(report()) ? 'Đã chép báo cáo – dán vào Zalo để gửi.' : 'Không chép được, hãy chụp màn hình.', 4000); };
+    if ($('#attZalo', body)) {
+      // số Zalo của GVCN (cán sự lớp lấy qua my_contacts; GVCN gửi cho nhóm phụ huynh/nhà trường → chọn người nhận trong Zalo)
+      let phone = hr.gvcnPhone || '';
+      if (!phone && isOfficer()) sb.rpc('my_contacts').then(({ data }) => { const h = (data || []).find(x => x.homeroom && x.teacher_phone); if (h) phone = hr.gvcnPhone = String(h.teacher_phone).replace(/\D/g, ''); });
+      $('#attZalo', body).onclick = async () => {
+        const t = report(); const ok = await copy(t);
+        // điện thoại: mở bảng chia sẻ (chọn Zalo, nội dung điền sẵn); máy tính: mở khung chat Zalo của GVCN rồi dán
+        if (!phone && navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({ text: t }); return; } catch (e) { /* người dùng hủy */ } }
+        window.open(phone ? 'https://zalo.me/' + phone : 'https://chat.zalo.me/', '_blank', 'noopener');
+        toast(ok ? `Đã chép báo cáo. Trong Zalo${phone ? '' : ', chọn người nhận rồi'} nhấn giữ ô chat → Dán → Gửi.` : 'Đã mở Zalo – hãy bấm "Chép báo cáo" rồi dán vào khung chat.', 7000);
+      };
+    }
     $('#attXlsx', body).onclick = async () => {
       const days = [...new Set(d.att.filter(a => a.date.startsWith(m)).map(a => a.date))].sort();
       const head = ['STT', 'Họ và tên', ...days.map(x => x.slice(8) + '/' + x.slice(5, 7)), 'Muộn', 'Vắng P', 'Vắng K'];
