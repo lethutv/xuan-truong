@@ -46,7 +46,7 @@
     profiles: staff ? profiles : profiles.filter(p => p.id === me), exams: staff ? exams : [],
     results: staff ? results : results.filter(r => kidIds.has(r.student_id)), assignments: staff ? assignments : assignments.filter(a => visibleStudents.some(s => s.class_id === a.class_id)),
     submissions: staff ? submissions : submissions.filter(s => kidIds.has(s.student_id)), parent_links: [{ parent_id: id(5), student_id: id(101) }], teacher_classes: tcs, registrations, app_settings: staff ? [{ key: 'zalo_bot_name', value: 'Bot Tiến Thịnh EDU' }] : [], zalo_log: [],
-    attendance: hr.att.filter(a => staff || role === 'officer' || kidIds.has(a.student_id)), conduct_events: hr.ev.filter(e => staff || role === 'officer' || kidIds.has(e.student_id)), homeroom_tasks: staff ? hr.tasks : []
+    attendance: hr.att.filter(a => staff || role === 'officer' || (role === 'parent' && kidIds.has(a.student_id))), conduct_events: hr.ev.filter(e => staff || role === 'officer' || (role === 'parent' && kidIds.has(e.student_id))), homeroom_tasks: staff ? hr.tasks : []
   };
   const ok = (data) => Promise.resolve({ data, error: null });
   function query(table) {

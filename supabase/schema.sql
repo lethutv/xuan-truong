@@ -824,7 +824,26 @@ drop policy if exists conduct_officer_del on public.conduct_events;
 create policy conduct_officer_read on public.conduct_events for select to authenticated using (public.officer_of(class_id));
 create policy conduct_officer_add on public.conduct_events for insert to authenticated
   with check (public.officer_of(class_id) and recorded_by = auth.uid() and points between -20 and 10);
-create policy conduct_officer_del on public.conduct_events for delete to authenticated using (public.officer_of(class_id) and recorded_by = auth.uid());
+
+-- QUYỀN CHUYÊN CẦN & NỀ NẾP: chỉ GVCN và ban cán sự lớp xem + sửa; phụ huynh chỉ xem của con; học sinh thường không xem.
+-- Cán sự sửa/xóa được mọi ghi nhận do học sinh (cán sự) của lớp nhập, KHÔNG sửa được ghi nhận của giáo viên.
+create or replace function public.student_of_class(p_user uuid, p_class uuid) returns boolean
+language sql stable security definer set search_path = public as
+$$ select exists (select 1 from public.students where user_id = p_user and class_id = p_class) $$;
+revoke execute on function public.student_of_class(uuid, uuid) from public, anon;
+grant execute on function public.student_of_class(uuid, uuid) to authenticated;
+drop policy if exists attendance_self on public.attendance;
+drop policy if exists conduct_self on public.conduct_events;
+drop policy if exists attendance_parent on public.attendance;
+drop policy if exists conduct_parent on public.conduct_events;
+create policy attendance_parent on public.attendance for select to authenticated using (student_id in (select public.my_children()));
+create policy conduct_parent on public.conduct_events for select to authenticated using (student_id in (select public.my_children()));
+drop policy if exists conduct_officer_upd on public.conduct_events;
+create policy conduct_officer_del on public.conduct_events for delete to authenticated
+  using (public.officer_of(class_id) and (recorded_by = auth.uid() or public.student_of_class(recorded_by, class_id)));
+create policy conduct_officer_upd on public.conduct_events for update to authenticated
+  using (public.officer_of(class_id) and (recorded_by = auth.uid() or public.student_of_class(recorded_by, class_id)))
+  with check (public.officer_of(class_id) and points between -20 and 10 and (recorded_by = auth.uid() or public.student_of_class(recorded_by, class_id)));
 
 -- ---------------------------------------------------------------------
 -- ZALO BOT: tự nhắn báo cáo điểm danh cho GVCN

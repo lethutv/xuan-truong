@@ -210,7 +210,7 @@ await as(newT, async () => {
   ok((await q(`select count(*)::int n from profiles where role in ('student','parent') and id not in (select user_id from students where user_id is not null union select parent_id from parent_links)`))[0].n === 0, 'GV chỉ thấy tài khoản HS/PH thuộc lớp mình');
 });
 await as(stu2, async () => ok((await q(`select count(*)::int n from conduct_events`))[0].n === 0, 'HS lớp khác không thấy nề nếp của lớp 10A1'));
-await as(newStu, async () => { const c = await q(`select category from conduct_events`); ok(c.length === 1 && c[0].category === 'Phát biểu xây dựng bài', 'HS chỉ thấy nề nếp của mình'); });
+await as(newStu, async () => { ok((await q(`select count(*)::int n from conduct_events`))[0].n === 0 && (await q(`select count(*)::int n from attendance`))[0].n === 0, 'HS thường không xem được chuyên cần & nề nếp (chỉ GVCN, cán sự, PH)'); });
 
 // cán sự lớp
 ok(await as(stu, () => throws(() => q(`insert into attendance(class_id, student_id, date, session, status) values ($1,$2,current_date,'chieu','late')`, [ids.cl, namSid]))), 'HS thường không điểm danh được');
@@ -227,6 +227,9 @@ await as(stu, async () => {
   ok(await throws(() => q(`insert into conduct_events(class_id, student_id, kind, category, points) values ($1,$2,'reward','Tự cộng',100)`, [ids.cl, ids.s1])), 'cán sự không cộng điểm vượt mức');
   const other = (await q(`select id from conduct_events where recorded_by <> auth.uid() limit 1`))[0];
   ok((await q(`delete from conduct_events where id = $1 returning id`, [other.id])).length === 0, 'cán sự không xóa được ghi nhận của GVCN');
+  ok((await q(`update conduct_events set points = -3 where id = $1 returning id`, [ev])).length === 1, 'cán sự sửa được ghi nhận của ban cán sự');
+  ok(await throws(() => q(`update conduct_events set points = -50 where id = $1`, [ev])), 'cán sự không sửa điểm vượt mức');
+  ok((await q(`update conduct_events set points = 0 where id = $1 returning id`, [other.id])).length === 0, 'cán sự không sửa được ghi nhận của GVCN');
   ok((await q(`delete from conduct_events where id = $1 returning id`, [ev])).length === 1, 'cán sự xóa được ghi nhận mình vừa nhập');
   ok((await q(`select count(*)::int n from homeroom_tasks`))[0].n === 0, 'cán sự không thấy việc riêng của GVCN');
   ok((await q(`select count(*)::int n from results where student_id <> $1`, [ids.s1]))[0].n === 0, 'cán sự không xem được điểm của bạn');

@@ -321,7 +321,7 @@
       M.push({ g: 'Học tập', items: [{ v: 'homework', i: '📚', l: 'Bài tập về nhà' }, { v: 'practice', i: '🎯', l: 'Luyện tập' }] });
       const meS = S.students.find(x => x.user_id === S.profile.id);
       if (meS && meS.officer) M.push({ g: 'Cán sự lớp', items: [{ v: 'officer', i: '🎖️', l: 'Điểm danh & thi đua lớp' }] });
-      M.push({ g: 'Kết quả', items: [{ v: 'scores', i: '📊', l: 'Điểm của tôi' }, { v: 'conduct', i: '🗓️', l: 'Chuyên cần & nề nếp' }] });
+      M.push({ g: 'Kết quả', items: [{ v: 'scores', i: '📊', l: 'Điểm của tôi' }, { v: 'conduct', i: '📌', l: 'Việc được giao' }] });
       M.push({ g: 'Liên hệ', items: [{ v: 'contact', i: '☎️', l: 'Giáo viên của lớp' }] });
     }
     if (role === 'parent') {

@@ -64,7 +64,7 @@
     root.innerHTML = `<div class="row-actions page-head"><h2>${off ? '🎖️' : '⭐'} Lớp ${esc(c.name)}</h2><span class="tag">sĩ số ${st.length}</span>${off ? `<span class="tag">${esc(officerLabel(meStudent()))}</span>` : `<span class="tag muted">${esc(c.school_year || '')}</span>`}<span class="spacer"></span>
       ${!off && G.Zalo ? `<button class="btn sm ${A().S.profile.zalo_chat_id ? '' : 'zalo-btn'}" id="hrZalo" title="Nhận báo cáo điểm danh qua Zalo">💬 ${A().S.profile.zalo_chat_id ? 'Zalo: đã kết nối' : 'Kết nối Zalo'}</button>` : ''}
       ${list.length > 1 ? `<label class="inline-l">Lớp <select id="hrCls">${list.map(x => `<option value="${x.id}" ${x.id === hr.cid ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select></label>` : ''}</div>
-      ${off ? '<p class="muted small" style="margin:-4px 0 8px">Cán sự lớp: điểm danh, ghi vi phạm và khen thưởng cho lớp mình. Chỉ xóa được ghi nhận do chính mình nhập; giáo viên chủ nhiệm xem và duyệt toàn bộ.</p>' : ''}
+      ${off ? '<p class="muted small" style="margin:-4px 0 8px">Cán sự lớp: điểm danh, ghi vi phạm và khen thưởng cho lớp mình. Chỉ GVCN và ban cán sự lớp xem, sửa được; phụ huynh chỉ xem của con. Cán sự không sửa ghi nhận do giáo viên nhập.</p>' : ''}
       <div class="hr-nav">${tabs.map(([k, l]) => `<button data-t="${k}" class="${hr.tab === k ? 'active' : ''}">${l}</button>`).join('')}</div><div id="hrBody"><p class="muted">Đang tải…</p></div>`;
     $$('.hr-nav button', root).forEach(b => b.onclick = () => { hr.tab = b.dataset.t; V.homeroom.render(root); });
     if ($('#hrCls', root)) $('#hrCls', root).onchange = (e) => { hr.cid = e.target.value; V.homeroom.render(root); };
@@ -211,7 +211,7 @@
     const evs = d.ev.filter(e => e.kind === 'violation' && e.date === date);
     const att = new Map(d.att.filter(a => a.date === date).map(a => [a.student_id, a]));
     const has = (sid, cat) => evs.filter(e => e.student_id === sid && e.category === cat);
-    const canDel = (e) => !off || e.recorded_by === me;
+    const canDel = (e) => !off || e.recorded_by === me || st.some(s => s.user_id && s.user_id === e.recorded_by);
     const n = evs.filter(e => TICKS.some(t => t[0] === e.category)).length;
     box.innerHTML = `<div class="nn-head"><h3>✅ Sổ nề nếp – tích nhanh cả lớp</h3><label class="inline-l">Ngày <input type="date" id="nnDate" value="${date}" max="${today()}"></label>
         <span class="muted small">${n ? `Đã ghi ${n} lỗi ngày này` : 'Chưa ghi lỗi nào ngày này'}</span><span class="spacer"></span><button class="btn primary" id="nnSave">💾 Lưu sổ nề nếp</button></div>
@@ -220,7 +220,7 @@
       ${st.map((s, i) => { const a = att.get(s.id);
         return `<tr><td>${i + 1}</td><td class="nn-name">${esc(s.full_name)}</td><td>${a && a.status !== 'present' ? `<span class="st-pill ${STATUS[a.status][2]}" title="${STATUS[a.status][0]}">${STATUS[a.status][1]}</span>` : a ? '<span class="muted small">✓</span>' : ''}</td>
           ${TICKS.map(([cat]) => { const ex = has(s.id, cat); const lock = ex.length && !ex.some(canDel);
-            return `<td class="nn-cell"><input type="checkbox" class="nn-cb" data-sid="${s.id}" data-cat="${esc(cat)}" ${ex.length ? 'checked' : ''} ${lock ? 'disabled title="Do người khác ghi"' : ''}></td>`; }).join('')}</tr>`; }).join('') || `<tr><td colspan="${3 + TICKS.length}" class="muted">Lớp chưa có học sinh.</td></tr>`}</tbody></table></div>`;
+            return `<td class="nn-cell"><input type="checkbox" class="nn-cb" data-sid="${s.id}" data-cat="${esc(cat)}" ${ex.length ? 'checked' : ''} ${lock ? 'disabled title="Do giáo viên ghi – cán sự không sửa được"' : ''}></td>`; }).join('')}</tr>`; }).join('') || `<tr><td colspan="${3 + TICKS.length}" class="muted">Lớp chưa có học sinh.</td></tr>`}</tbody></table></div>`;
     $('#nnDate', box).onchange = (e) => { hr.tdate = e.target.value || today(); R(); };
     $('#nnSave', box).onclick = async (e) => {
       const add = [], del = [];
@@ -257,7 +257,7 @@
           ${board.map((x, i) => { const rk = rank(x.sc); return `<tr><td>${['🥇', '🥈', '🥉'][i] || i + 1}</td><td>${esc(x.s.full_name)}</td><td class="ok">${x.plus ? '+' + x.plus : ''}</td><td class="warn">${x.minus || ''}</td><td><b>${x.sc}</b></td><td><span class="rk ${rk[1]}">${rk[0]}</span></td></tr>`; }).join('')}</tbody></table></div>`
           : `<h3>Tổng hợp theo học sinh</h3><div class="table-wrap"><table class="gr-table"><thead><tr><th>Họ tên</th><th>Số lần</th><th>Điểm trừ</th></tr></thead><tbody>${per.map(x => `<tr><td>${esc(x.s.full_name)}</td><td>${x.n}</td><td class="warn"><b>${x.p}</b></td></tr>`).join('') || '<tr><td colspan="3" class="muted">Không có vi phạm trong thời gian này. 👍</td></tr>'}</tbody></table></div>`}
         <h3>Nhật ký</h3><div class="table-wrap"><table class="gr-table"><thead><tr><th>Ngày</th><th>Học sinh</th><th>${isV ? 'Vi phạm' : 'Khen thưởng'}</th><th>Điểm</th><th>Ghi chú</th><th></th></tr></thead><tbody>
-        ${evs.map(e => `<tr><td>${vnDate(e.date)}</td><td>${esc(name(e.student_id))}</td><td>${esc(e.category)}</td><td class="${e.points < 0 ? 'warn' : 'ok'}"><b>${e.points > 0 ? '+' : ''}${e.points}</b></td><td class="small">${esc(e.note || '')}</td><td>${!isOfficer() || e.recorded_by === A().S.profile.id ? `<button class="btn sm danger" data-del="${e.id}">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Chưa có ghi nhận.</td></tr>'}</tbody></table></div>`;
+        ${evs.map(e => `<tr><td>${vnDate(e.date)}</td><td>${esc(name(e.student_id))}</td><td>${esc(e.category)}</td><td class="${e.points < 0 ? 'warn' : 'ok'}"><b>${e.points > 0 ? '+' : ''}${e.points}</b></td><td class="small">${esc(e.note || '')}</td><td>${!isOfficer() || e.recorded_by === A().S.profile.id || st.some(s => s.user_id && s.user_id === e.recorded_by) ? `<button class="btn sm danger" data-del="${e.id}">✕</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="6" class="muted">Chưa có ghi nhận.</td></tr>'}</tbody></table></div>`;
       if (isV) tickGrid($('#nnBox', body), c, st, d, R);
       const f = $('#evForm', body);
       f.cat.onchange = () => { f.pts.value = f.cat.selectedOptions[0].dataset.p; };
@@ -342,8 +342,9 @@
 
   V.conduct = { render: async (root) => {
     const { S, esc, studentRow, classOf, fetchAll } = A();
-    const kid = S.profile.role === 'parent' ? (studentRow(A().hw.child) || S.students[0]) : S.students[0];
+    const kid = S.profile.role === 'parent' ? (studentRow(A().hw.child) || S.students[0]) : (meStudent() || S.students[0]);
     if (!kid) { root.innerHTML = '<p class="muted">Tài khoản chưa được gắn với học sinh.</p>'; return; }
+    if (S.profile.role === 'student') { root.innerHTML = `<h2>📌 Việc được giao</h2><p class="muted small">Chuyên cần và nề nếp của lớp do giáo viên chủ nhiệm và ban cán sự lớp quản lý; phụ huynh xem trên web.</p>`; return myTasks(root, kid); }
     root.innerHTML = '<p class="muted">Đang tải…</p>';
     let att = [], ev = [];
     try { [att, ev] = await Promise.all([fetchAll('attendance', '*', q => q.eq('student_id', kid.id).gte('date', yearStart())), fetchAll('conduct_events', '*', q => q.eq('student_id', kid.id).gte('date', yearStart()))]); }
@@ -358,9 +359,11 @@
         <div class="kpi"><span class="kpi-ico">🏆</span><span class="kpi-n">${sc}</span><span class="kpi-l">Điểm rèn luyện · <span class="rk ${rk[1]}">${rk[0]}</span></span></div></div>
       <div class="home-grid"><div class="panel"><h2>Các buổi vắng / muộn</h2>${miss.slice(0, 20).map(a => `<div class="li"><span class="st-pill ${STATUS[a.status][2]}">${STATUS[a.status][1]}</span> ${vnDate(a.date)} (${a.session === 'sang' ? 'sáng' : 'chiều'}) – ${STATUS[a.status][0]}${a.note ? ` <span class="muted small">${esc(a.note)}</span>` : ''}</div>`).join('') || '<p class="muted">Đi học đầy đủ. 👍</p>'}</div>
         <div class="panel"><h2>Khen thưởng & vi phạm</h2>${ev.slice().sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20).map(e => `<div class="li">${e.kind === 'reward' ? '🏆' : '⚠️'} ${vnDate(e.date)} – ${esc(e.category)} <b class="${e.points < 0 ? 'warn' : 'ok'}">${e.points > 0 ? '+' : ''}${e.points}</b>${e.note ? ` <span class="muted small">${esc(e.note)}</span>` : ''}</div>`).join('') || '<p class="muted">Chưa có ghi nhận.</p>'}</div></div>
-      <p class="muted small">Điểm rèn luyện = 100 + điểm khen thưởng − điểm vi phạm trong năm học. Xếp loại là đề xuất, giáo viên chủ nhiệm sẽ đánh giá chính thức.</p>`;
-    // việc GVCN giao cho em / tổ / cả lớp (học sinh)
-    if (S.profile.role === 'student') {
+      <p class="muted small">👁️ Phụ huynh chỉ xem; số liệu do giáo viên chủ nhiệm và ban cán sự lớp ghi. Điểm rèn luyện = 100 + điểm khen thưởng − điểm vi phạm trong năm học. Xếp loại là đề xuất, giáo viên chủ nhiệm sẽ đánh giá chính thức.</p>`;
+  } };
+  // việc GVCN giao cho em / tổ / cả lớp (học sinh)
+  async function myTasks(root, kid) {
+    const { esc, fetchAll } = A(); {
       const ts = await fetchAll('homeroom_tasks', '*').catch(() => []);
       const open = ts.filter(t => !t.done).sort((a, b) => String(a.due_at || '9').localeCompare(String(b.due_at || '9')));
       const box = document.createElement('div'); box.className = 'panel'; box.style.marginTop = '12px';
@@ -369,5 +372,5 @@
       root.appendChild(box);
       $$('[data-mydone]', box).forEach(b => b.onchange = async () => { const { error } = await A().sb.from('homeroom_tasks').update({ done: b.checked }).eq('id', b.dataset.mydone); if (error) { A().toast(error.message, 5000); b.checked = !b.checked; } else V.conduct.render(root); });
     }
-  } };
+  }
 })(window);
