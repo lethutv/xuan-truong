@@ -173,14 +173,23 @@
     if ($('#attCopy', body)) $('#attCopy', body).onclick = async () => { toast(await copy(report()) ? 'Đã chép báo cáo – dán vào Zalo để gửi.' : 'Không chép được, hãy chụp màn hình.', 4000); };
     if ($('#attZalo', body)) {
       // số Zalo của GVCN (cán sự lớp lấy qua my_contacts; GVCN gửi cho nhóm phụ huynh/nhà trường → chọn người nhận trong Zalo)
-      let phone = hr.gvcnPhone || '';
-      if (!phone && isOfficer()) sb.rpc('my_contacts').then(({ data }) => { const h = (data || []).find(x => x.homeroom && x.teacher_phone); if (h) phone = hr.gvcnPhone = String(h.teacher_phone).replace(/\D/g, ''); });
+      // cán sự lớp: bấm nút → chép báo cáo + mở thẳng khung chat Zalo của GVCN (theo số điện thoại GVCN)
+      const getPhone = async () => { if (hr.gvcnPhone !== undefined) return hr.gvcnPhone;
+        const { data } = await sb.rpc('my_contacts'); const h = (data || []).find(x => x.homeroom && x.teacher_phone);
+        return (hr.gvcnPhone = h ? String(h.teacher_phone).replace(/\D/g, '') : ''); };
+      if (isOfficer()) getPhone();
       $('#attZalo', body).onclick = async () => {
-        const t = report(); const ok = await copy(t);
-        // điện thoại: mở bảng chia sẻ (chọn Zalo, nội dung điền sẵn); máy tính: mở khung chat Zalo của GVCN rồi dán
-        if (!phone && navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { try { await navigator.share({ text: t }); return; } catch (e) { /* người dùng hủy */ } }
-        window.open(phone ? 'https://zalo.me/' + phone : 'https://chat.zalo.me/', '_blank', 'noopener');
-        toast(ok ? `Đã chép báo cáo. Trong Zalo${phone ? '' : ', chọn người nhận rồi'} nhấn giữ ô chat → Dán → Gửi.` : 'Đã mở Zalo – hãy bấm "Chép báo cáo" rồi dán vào khung chat.', 7000);
+        const t = report(); const copied = copy(t);   // chép ngay trong lúc bấm (trình duyệt chỉ cho chép khi có thao tác)
+        const phone = isOfficer() ? (hr.gvcnPhone !== undefined ? hr.gvcnPhone : null) : '';
+        if (phone) { const url = 'https://zalo.me/' + phone; if (!window.open(url, '_blank')) location.assign(url); const ok = await copied;
+          toast(ok ? 'Đã chép báo cáo và mở Zalo của giáo viên chủ nhiệm: nhấn giữ ô chat → Dán → Gửi.' : 'Đã mở Zalo của GVCN – bấm "Chép báo cáo" rồi dán vào khung chat.', 8000); return; }
+        // chưa biết số GVCN: mở trước một cửa sổ (tránh bị chặn), lấy số xong mới chuyển tới
+        const w = window.open('about:blank', '_blank'); const p = isOfficer() ? await getPhone() : ''; const ok = await copied;
+        if (!p && navigator.share && /Android|iPhone|iPad/i.test(navigator.userAgent)) { if (w) w.close(); try { await navigator.share({ text: t }); return; } catch (e) { /* người dùng hủy */ } }
+        const url = p ? 'https://zalo.me/' + p : 'https://chat.zalo.me/';
+        if (w) w.location.href = url; else location.assign(url);
+        toast(p ? (ok ? 'Đã chép báo cáo và mở Zalo của giáo viên chủ nhiệm: nhấn giữ ô chat → Dán → Gửi.' : 'Đã mở Zalo của GVCN – bấm "Chép báo cáo" rồi dán.')
+          : (isOfficer() ? 'Giáo viên chủ nhiệm chưa có số điện thoại trên hệ thống – ' : '') + (ok ? 'Đã chép báo cáo, chọn người nhận trong Zalo rồi Dán → Gửi.' : 'Hãy bấm "Chép báo cáo" rồi dán vào Zalo.'), 8000);
       };
     }
     $('#attXlsx', body).onclick = async () => {

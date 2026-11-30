@@ -518,7 +518,7 @@ revoke execute on function public.purge_old_registrations() from public, anon, a
 create or replace function public.my_contacts()
 returns table (student_id uuid, student_name text, class_name text, teacher_name text, teacher_phone text, subject text, homeroom boolean)
 language sql stable security definer set search_path = public as $$
-  select s.id, s.full_name, c.name, p.full_name, p.phone, coalesce(sj.name, tc.subject), tc.homeroom
+  select s.id, s.full_name, c.name, p.full_name, coalesce(nullif(p.phone, ''), case when p.username ~ '^0\d{9}$' then p.username end), coalesce(sj.name, tc.subject), tc.homeroom
   from public.students s
   join public.classes c on c.id = s.class_id
   join public.teacher_classes tc on tc.class_id = c.id
