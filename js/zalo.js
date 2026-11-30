@@ -42,9 +42,9 @@
       const { data, error } = await sb.rpc('zalo_bot_info');
       if (error) { out.innerHTML = `<span class="warn">${esc(error.message)}</span>`; return; }
       if (!data || data.ok === false || data.ok === 'false') { out.innerHTML = `<span class="warn">✘ ${esc((data && data.description) || 'Bot không phản hồi')}. Kiểm tra lại mã bot.</span>`; return; }
-      const r = data.result || {}; const nm = r.account_name || r.display_name || r.name || '';
+      const r = data.result || {}; const nm = r.display_name || r.account_name || r.name || '';
       out.innerHTML = `<span class="ok">✔ Bot hoạt động${nm ? ': <b>' + esc(nm) + '</b>' : ''}.</span>`;
-      if (nm && !name) { await sb.from('app_settings').upsert({ key: 'zalo_bot_name', value: nm }); }
+      if (nm && nm !== name) { await sb.from('app_settings').upsert({ key: 'zalo_bot_name', value: nm }); const inp = $('#zbForm', root).name; if (inp) inp.value = nm; }
     };
     $('#zbMine', root).onclick = () => connect(() => V.zalo.render(root));
   } };

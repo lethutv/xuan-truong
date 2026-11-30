@@ -879,7 +879,7 @@ begin
   select value into tok from public.app_settings where key = 'zalo_bot_token';
   if coalesce(tok, '') = '' then return jsonb_build_object('ok', false, 'description', 'Chưa cấu hình Zalo Bot (admin nhập mã bot trong mục Cài đặt Zalo).'); end if;
   begin
-    perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', '10000');
+    perform extensions.http_set_curlopt('CURLOPT_TIMEOUT_MS', ((coalesce((p_body->>'timeout')::int, 0) + 10) * 1000)::text);
     select * into r from extensions.http_post('https://bot-api.zaloplatforms.com/bot' || tok || '/' || p_method, p_body::text, 'application/json');
     begin j := r.content::jsonb; exception when others then j := jsonb_build_object('ok', false, 'description', 'HTTP ' || r.status || ': ' || left(coalesce(r.content, ''), 200)); end;
     return j;
@@ -926,26 +926,46 @@ create table if not exists public.zalo_inbox (
 alter table public.zalo_inbox enable row level security;
 revoke all on public.zalo_inbox from anon, authenticated;
 
--- đọc tin mới từ Zalo, lưu vào hộp thư, tự kết nối mọi giáo viên có mã khớp
-create or replace function public._zalo_pull() returns jsonb
+-- đọc tin mới từ Zalo (mỗi lần gọi Zalo trả 1 tin), lưu hộp thư, tự kết nối giáo viên có mã khớp, trả lời mọi tin
+-- p_wait: tổng số giây chờ tin (long polling). Chạy nền mỗi phút bằng pg_cron nên không lỡ tin nào.
+create or replace function public._zalo_pull(p_wait int default 5) returns jsonb
 language plpgsql security definer set search_path = public as $$
-declare r jsonb; m jsonb; t text; chat text; p record;
+declare r jsonb; m jsonb; t text; chat text; n int; got int := 0; t0 timestamptz := clock_timestamp(); w int; reply text; tc timestamptz; calls int := 0;
 begin
-  r := public._zalo_call('getUpdates', '{"timeout": "3"}'::jsonb);
-  for m in select x from jsonb_path_query(r, 'lax $.**.message') x loop
-    t := upper(trim(coalesce(m->>'text', '')));
-    chat := coalesce(m->'chat'->>'id', m->'from'->>'id');
-    insert into public.zalo_inbox(chat_id, sender, text) values (chat, m->'from'->>'display_name', left(m->>'text', 200));
-    if chat is not null and t ~ '^TT\d{6}$' then
-      for p in update public.profiles set zalo_chat_id = chat, zalo_link_code = null where zalo_link_code = t returning id loop
-        perform public._zalo_call('sendMessage', jsonb_build_object('chat_id', chat, 'text',
-          '✅ Đã kết nối Zalo với Tiến Thịnh EDU. Thầy/cô sẽ nhận báo cáo điểm danh của lớp chủ nhiệm tại đây.'));
-      end loop;
+  loop
+    w := greatest(1, least(25, p_wait - extract(epoch from clock_timestamp() - t0)::int));
+    tc := clock_timestamp(); calls := calls + 1;
+    r := public._zalo_call('getUpdates', jsonb_build_object('timeout', w::text));
+    m := null;
+    select x into m from jsonb_path_query(r, 'lax $.**.message') x limit 1;
+    if m is null then
+      if clock_timestamp() - tc < interval '1 second' then perform pg_sleep(2); end if;  -- Zalo trả về ngay: nghỉ, không gọi dồn
+      exit when (r->>'ok') = 'false' and coalesce(r->>'error_code', '') <> '408';  -- lỗi thật
+      exit when clock_timestamp() - t0 >= make_interval(secs => p_wait);
+      continue;
     end if;
+    got := got + 1;
+    t := upper(regexp_replace(coalesce(m->>'text', ''), '\s', '', 'g'));
+    chat := coalesce(m->'chat'->>'id', m->'from'->>'id');
+    insert into public.zalo_inbox(chat_id, sender, text) values (chat, coalesce(m->'from'->>'display_name', m->'from'->>'name'), left(m->>'text', 200));
+    if chat is not null then
+      reply := null;
+      if t ~ '^TT\d{6}$' then
+        update public.profiles set zalo_chat_id = chat, zalo_link_code = null where zalo_link_code = t;
+        get diagnostics n = row_count;
+        reply := case when n > 0 then '✅ Đã kết nối Zalo với Tiến Thịnh EDU. Thầy/cô sẽ nhận báo cáo điểm danh của lớp chủ nhiệm tại đây.'
+                      else '❌ Mã ' || t || ' không đúng hoặc đã dùng rồi. Thầy/cô mở lại nút "Kết nối Zalo" trên trang web để lấy mã mới.' end;
+      else
+        reply := '👋 Đây là bot báo cáo của Tiến Thịnh EDU. Để nhận báo cáo điểm danh, thầy/cô bấm "Kết nối Zalo" trên trang web rồi gửi mã TT… hiện ra vào đây.';
+      end if;
+      perform public._zalo_call('sendMessage', jsonb_build_object('chat_id', chat, 'text', reply));
+    end if;
+    exit when got >= 30 or calls >= 40 or clock_timestamp() - t0 >= make_interval(secs => p_wait);
   end loop;
-  return r;
+  return jsonb_build_object('got', got, 'last', r);
 end $$;
-revoke execute on function public._zalo_pull() from public, anon, authenticated;
+revoke execute on function public._zalo_pull(int) from public, anon, authenticated;
+drop function if exists public._zalo_pull();
 
 -- giáo viên: kiểm tra đã gửi mã chưa
 create or replace function public.zalo_link_check() returns jsonb
@@ -956,7 +976,7 @@ begin
   select zalo_link_code, zalo_chat_id into c, chat from public.profiles where id = auth.uid();
   if c is null and chat is not null then return jsonb_build_object('ok', true); end if;
   if c is null then return jsonb_build_object('ok', false, 'description', 'Chưa có mã kết nối.'); end if;
-  r := public._zalo_pull();
+  r := public._zalo_pull(6)->'last';
   select zalo_chat_id into chat from public.profiles where id = auth.uid() and zalo_link_code is null;
   if chat is not null then return jsonb_build_object('ok', true); end if;
   if (r->>'ok') = 'false' and coalesce(r->>'error_code', '') <> '408' then
@@ -965,10 +985,19 @@ begin
   select text into last from public.zalo_inbox where created_at > now() - interval '30 minutes' order by id desc limit 1;
   return jsonb_build_object('ok', false, 'description', 'Chưa nhận được mã ' || c || '.'
     || case when last is not null then ' Tin gần nhất bot nhận được là "' || last || '" – không khớp mã.' else ' Bot chưa nhận được tin nào – kiểm tra đã nhắn đúng bot chưa.' end
-    || ' Hãy nhắn đúng mã ' || c || ' cho bot rồi bấm kiểm tra lại.');
+    || ' Hãy nhắn đúng mã ' || c || ' cho bot (bot sẽ trả lời ngay khi nhận được), rồi bấm kiểm tra lại.');
 end $$;
 revoke execute on function public.zalo_link_check() from public, anon;
 grant execute on function public.zalo_link_check() to authenticated;
+
+-- chạy nền: mỗi phút đọc tin Zalo ~50 giây (không lỡ tin nhắn nào), chỉ khi đã có mã bot
+do $$
+begin
+  perform cron.unschedule(jobid) from cron.job where jobname = 'zalo-pull';
+  perform cron.schedule('zalo-pull', '* * * * *', $j$select public._zalo_pull(50) where exists (select 1 from public.app_settings where key = 'zalo_bot_token' and coalesce(value, '') <> '')$j$);
+exception when others then
+  raise notice 'Chưa đặt được lịch đọc tin Zalo (%). Giáo viên vẫn kết nối được bằng nút kiểm tra.', sqlerrm;
+end $$;
 
 create or replace function public.zalo_unlink() returns boolean
 language sql security definer set search_path = public as
